@@ -2,17 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="3b478934afc5">
+<meta name="build" content="5b1318db7916">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#6a4fb3">
+<meta name="theme-color" content="#9575cd">
 <title>Nhà Của Từ – Sự Vật, Hoạt Động, Đặc Điểm</title>
 <meta name="description" content="Game Tiếng Việt lớp 3: kéo thẻ từ vào nhà Sự vật, Hoạt động hay Đặc điểm; tìm từ được tô màu trong câu; xếp câu vào nhà Câu kể, Câu hỏi, Câu cảm và chọn dấu cuối câu. Sai có giải thích. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
-  :root { --a:#ffd54f; --c1:#5a3fa3; --c2:#3e2a7a; --bd:#1d1240; --pill:rgba(29,18,64,.85); }
+  :root { --a:#ffd54f; --c1:#7e57c2; --c2:#4527a0; --bd:#1a0f4d; --pill:rgba(69,39,160,.88); }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#6a4fb3; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#9575cd; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   #game { position:fixed; inset:0; display:block; touch-action:none; }
   .hidden { display:none !important; }
   #hud { position:fixed; left:0; right:0; top:0; padding:max(8px, env(safe-area-inset-top)) 10px 8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; z-index:2; }
@@ -696,7 +696,7 @@ const GAME = {
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; } parts = parts.filter(p => p.life > 0);
   },
   draw(c, t) {
-    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6a4fb3'); g.addColorStop(1, '#3e2a7a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9575cd'); g.addColorStop(1, '#7e57c2'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.fillStyle = 'rgba(255,255,255,.07)'; c.font = F(800, 40); c.textAlign = 'center'; c.textBaseline = 'middle'; const L = 'a ă â b c d đ e ê g h i k l m n o ô ơ p q r s t u ư v x y'.split(' '); for (let k = 0; k < 26; k++) c.fillText(L[k], (k * 137) % W, ((k * 89) % (H * 0.7)) + 70);
     if (!Q) return; for (const h of HB) drawHouse(c, h);
     if (fly) { const k = Math.min(1, fly.t), e = k * k * (3 - 2 * k), sc = 1 - 0.8 * e; drawCard(c, fly.x0 + (fly.x1 - fly.x0) * e - CARD.w * sc / 2, fly.y0 + (fly.y1 - fly.y0) * e - CARD.h * sc / 2, sc); }
