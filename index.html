@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="f0b8f8a07f53">
+<meta name="build" content="96d96970592b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#6fbdf0">
 <title>Ngôi Làng Của Từ – Từ Ngữ Và Câu Tiếng Việt Lớp 3</title>
@@ -71,12 +71,67 @@
 </style>
 </head>
 <body>
-<script>/* ===== Cảm giác app: màn khởi động, chuyển cảnh, báo bản mới, nút nảy, rung nhẹ, linh vật Bông ===== */
+<script>/* ===== Cảm giác app: màn khởi động, chuyển cảnh, báo bản mới, nút nảy, rung nhẹ, icon động từng game, bảng thiết lập, giảm tải cho điện thoại ===== */
 (function () {
   if (window.__apf) return; window.__apf = 1;
   const isHome = location.pathname === '/' || location.pathname === '/index.html' || /\/home\/?(index\.html)?$/.test(location.pathname);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SLUG = location.pathname.split('/').filter(Boolean)[0] || 'home';
+  const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+
+  /* ---- Giảm tải cho điện thoại, để trình duyệt không đóng trang giữa chừng ----
+     1. giới hạn độ phân giải khi vẽ (mắt thường không thấy khác), 2. không vẽ quá 60 hình/giây, mở bảng lâu thì 30,
+     3. trang bị đóng đột ngột: ghi lại, lần sau tự chạy nhẹ hơn và mở lại đúng màn đang chơi. */
+  if (!isHome) {
+    const RUN = 'apf_run_' + SLUG, old = LS.get(RUN, null), small = Math.min(screen.width, screen.height) < 1100 && matchMedia('(pointer: coarse)').matches;
+    LS.set(RUN, null);
+    if (old && old.t && Date.now() - old.t < 3 * 60e3) { const log = LS.get('apf_crash', []); log.unshift({ s: SLUG, t: old.t, secs: Math.round((old.t - old.t0) / 1000), lv: old.lv, cam: old.cam, dpr: old.dpr }); LS.set('apf_crash', log.slice(0, 12)); LS.set('apf_lite_' + SLUG, Date.now()); window.apfBack = old; }
+    const lite = Date.now() - LS.get('apf_lite_' + SLUG, 0) < 14 * 864e5;
+    if (small) { const real = window.devicePixelRatio || 1, cap = Math.min(real, lite ? 1.75 : 2.5); if (cap < real) try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => cap }); } catch (e) { } }
+    const raf0 = window.requestAnimationFrame.bind(window), Q = new Map(); let id = 0, on = false, last = 0, openAt = 0;
+    const run = t => { const scr = document.getElementById('screen'), open = scr && !scr.classList.contains('hidden'); if (!open) openAt = 0; else if (!openAt) openAt = t;
+      if (t - last < (open && t - openAt > 6000 ? 28 : 10.5)) return raf0(run);
+      last = t; on = false; const L = [...Q.values()]; Q.clear(); for (const f of L) try { f(t); } catch (e) { setTimeout(() => { throw e; }); } };
+    window.requestAnimationFrame = f => { Q.set(++id, f); if (!on) { on = true; raf0(run); } return id; };
+    window.cancelAnimationFrame = i => { Q.delete(i); };
+    const t0 = Date.now(); let left = false;
+    const beat = () => { if (left || document.hidden) return; let a = null, lv = null, cam = 0; try { a = app; } catch (e) { } try { lv = LV; } catch (e) { } try { cam = camReady ? 1 : 0; } catch (e) { }
+      LS.set(RUN, a === 'play' ? { t: Date.now(), t0, lv, cam, dpr: Math.round(window.devicePixelRatio * 100) / 100 } : null); };
+    setInterval(beat, 3000); addEventListener('pagehide', () => { left = true; LS.set(RUN, null); }); addEventListener('pageshow', () => { left = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) LS.set(RUN, null); });
+  }
+
   const css = `
+  .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+  .mrow .btn { margin: 0 !important; padding: 8px 4px !important; min-height: 44px; width: auto; font-size: 15px !important; display: flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2; white-space: normal; text-decoration: none; }
+  .mrow i { font-style: normal; } @media (max-height: 460px) and (orientation: landscape) {
+    #card:has(.mrow [data-act=set]) { padding-top: 8px !important; padding-bottom: 10px !important; width: min(720px, 96vw) !important; max-width: 96vw !important; max-height: 97vh !important; }
+    #card:has(.mrow [data-act=set]) h1 { font-size: 25px !important; margin: 0 0 4px !important; line-height: 1.15 !important; }
+    #card:has(.mrow [data-act=set]) h1 + .sub { display: none; }
+    #card:has(.mrow [data-act=set]) .lv { max-height: 118px !important; margin: 5px 0 !important; }
+    #card:has(.mrow [data-act=set]) .row { margin: 5px 0 0 !important; } #card:has(.mrow [data-act=set]) .row .btn { margin: 0 4px !important; padding: 7px 14px !important; }
+    .mrow { margin-top: 6px; } .mrow .btn { min-height: 38px; padding: 4px !important; font-size: 14px !important; } .mrow.m3 .btn { flex-direction: row; }
+  }
+  .mrow ~ details:not([open]), .howd.hid:not([open]) { display: none !important; }
+  .howd.hid > summary, .mrow ~ details > summary, .mrow ~ ul.how:not(.open) { display: none !important; }
+  @media (max-width: 460px) { .mrow { gap: 8px 6px; } .mrow .btn { padding: 6px 2px !important; font-size: 14.5px !important; } .mrow.m3 .btn { flex-direction: column; gap: 1px; } .mrow.m4 { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+  html.nohint #btnHint, html.nohint .hintui { display: none !important; }
+  #apfSet { position: fixed; inset: 0; z-index: 99970; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,14,24,.55); font-family: "Baloo 2", "Segoe UI", sans-serif; }
+  #apfSet .bx { width: min(380px, 100%); max-height: 90vh; overflow: auto; background: #fffaf0; color: #2a1c10; border: 3px solid #26213a; border-radius: 22px; box-shadow: 0 7px 0 #26213a; padding: 14px 16px 16px; animation: apfPop .3s cubic-bezier(.3,1.5,.5,1) both; }
+  #apfSet h3 { margin: 0 0 8px; font-size: 23px; font-weight: 800; text-align: center; }
+  #apfSet label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 10px; border-radius: 14px; background: #f3e6cd; margin-top: 8px; cursor: pointer; font-size: 17px; font-weight: 700; line-height: 1.2; text-align: left; }
+  #apfSet label > i { font-style: normal; font-size: 22px; } #apfSet label > span { flex: 1; } #apfSet small { display: block; font-size: 13.5px; font-weight: 600; color: #6b5337; }
+  #apfSet input { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 30px; margin: 0; border-radius: 99px; background: #b9a88f; position: relative; cursor: pointer; transition: background .15s; }
+  #apfSet input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .15s; } #apfSet input:checked { background: #2f9e5b; } #apfSet input:checked::after { transform: translateX(22px); }
+  #apfSet input:focus-visible, #apfSet button:focus-visible { outline: 3px solid #1577d2; outline-offset: 2px; }
+  #apfSet button { width: 100%; min-height: 46px; margin-top: 12px; border: 2.5px solid #26213a; border-radius: 14px; background: #ffd54f; color: #2a1700; font: 800 17px "Baloo 2", "Segoe UI", sans-serif; cursor: pointer; }
+  .apfI g { transform-box: fill-box; transform-origin: 50% 50%; }
+  .apfI .hop { animation: aiHop .8s ease-in-out infinite; } .apfI .spin { animation: aiSpin 3.2s linear infinite; } .apfI .swing { animation: aiSwing 1.1s ease-in-out infinite alternate; transform-origin: 50% 0; }
+  .apfI .tilt { animation: aiSwing .7s ease-in-out infinite alternate; transform-origin: 50% 100%; } .apfI .pulse { animation: aiPulse .9s ease-in-out infinite; } .apfI .drive { animation: aiDrive 2.4s ease-in-out infinite; }
+  .apfI .fall { animation: aiFall 1.4s ease-in infinite; } .apfI .rise { animation: aiRise 1.6s ease-out infinite; } .apfI .chop { animation: aiChop .7s ease-in-out infinite; } .apfI .blink { animation: aiBlink 1.2s ease-in-out infinite; } .apfI .shake { animation: aiShake .35s linear infinite; }
+  @keyframes aiHop { 50% { transform: translateY(-12px); } } @keyframes aiSpin { to { transform: rotate(360deg); } } @keyframes aiSwing { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } } @keyframes aiPulse { 50% { transform: scale(1.14); } }
+  @keyframes aiDrive { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } } @keyframes aiFall { 0% { transform: translateY(-30px); opacity: 0; } 25%, 80% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+  @keyframes aiRise { 0% { transform: translateY(14px) scale(.7); opacity: 0; } 35%, 70% { opacity: 1; } 100% { transform: translateY(-24px) scale(1.1); opacity: 0; } } @keyframes aiChop { 50% { transform: translate(-7px, 8px) rotate(-24deg); } } @keyframes aiBlink { 50% { opacity: .15; } } @keyframes aiShake { 25% { transform: translateX(-2px) rotate(-3deg); } 75% { transform: translateX(2px) rotate(3deg); } }
   @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation: apfOut .2s ease both; } ::view-transition-new(root) { animation: apfIn .3s ease both; }
   @keyframes apfOut { to { opacity: 0; transform: scale(.985); } } @keyframes apfIn { from { opacity: 0; transform: scale(1.015); } }
@@ -108,27 +163,69 @@
   @media (prefers-reduced-motion: reduce) { *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; } }`;
   const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
-  /* ---- Linh vật Bông: chú gà con tròn màu vàng ---- */
-  const BONG = (eyes) => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <ellipse cx="60" cy="112" rx="30" ry="6" fill="rgba(0,0,0,.18)"/>
-    <path d="M44 104 l-6 8 h12z M76 104 l-6 8 h12z" fill="#ff8f00" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M58 18 q-6 -12 4 -14 q-2 8 6 6 q-4 6 -10 8z" fill="#ffca28" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="60" cy="64" r="44" fill="#ffd54f" stroke="#26213a" stroke-width="4"/>
-    <path d="M20 66 q-12 -4 -10 12 q8 2 14 -4z M100 66 q12 -4 10 12 q-8 2 -14 -4z" fill="#ffca28" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="60" cy="84" rx="24" ry="16" fill="#fff3c4"/>
-    ${eyes === 'happy' ? '<path d="M36 56 q8 -10 16 0 M68 56 q8 -10 16 0" fill="none" stroke="#26213a" stroke-width="5" stroke-linecap="round"/>'
-      : '<circle cx="44" cy="56" r="7" fill="#26213a"/><circle cx="76" cy="56" r="7" fill="#26213a"/><circle cx="46" cy="53" r="2.4" fill="#fff"/><circle cx="78" cy="53" r="2.4" fill="#fff"/>'}
-    <circle cx="32" cy="70" r="6" fill="#ff8a80" opacity=".7"/><circle cx="88" cy="70" r="6" fill="#ff8a80" opacity=".7"/>
-    <path d="M52 66 l8 10 l8 -10z" fill="#ff8f00" stroke="#26213a" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  /* ---- Icon động riêng của từng game: [màu nền, hình chính, cách động, x, y, cỡ, hình phụ, cách động, x, y, cỡ] ---- */
+  const ICON = {
+    'home': ['#ffd98a', '🎮', 'tilt', 60, 66, 58, '✨', 'blink', 92, 30, 26],
+    'am-nhac-ban-tay': ['#f3c6ff', '🎹', 'pulse', 58, 72, 54, '🎵', 'rise', 88, 36, 28],
+    'ban-do-kho-bau': ['#ffe0a3', '🗺️', '', 60, 68, 60, '🧭', 'swing', 86, 40, 32],
+    'ban-xe-tang': ['#c9d6a4', '🪖', 'hop', 56, 70, 56, '💥', 'pulse', 91, 38, 30],
+    'bang-chuyen-phan-loai': ['#bfe3ff', '📦', 'drive', 60, 50, 42, '♻️', 'spin', 60, 88, 34],
+    'bep-cua-ba': ['#ffd0b0', '🍲', '', 60, 74, 56, '🥄', 'chop', 82, 38, 32],
+    'bi-lan-me-cung': ['#f0cf9c', '🔵', 'drive', 60, 48, 32, '🪵', '', 60, 84, 44],
+    'can-thang-bang': ['#d6e6b8', '⚖️', 'tilt', 60, 64, 62, '🎃', 'hop', 90, 32, 24],
+    'cat-hoa-giay': ['#ffc4c4', '🌺', 'spin', 52, 68, 50, '✂️', 'chop', 87, 42, 36],
+    'cau-ca': ['#a9def5', '🎣', 'tilt', 50, 54, 50, '🐟', 'hop', 82, 86, 34],
+    'cau-thang-domino': ['#ffe6a8', '🔔', 'swing', 66, 48, 48, '🁫', 'tilt', 36, 80, 40],
+    'chem-hoa-qua': ['#c9f0b4', '🍉', 'shake', 54, 70, 54, '⚔️', 'chop', 88, 40, 34],
+    'chia-banh': ['#ffd3e2', '🍰', 'hop', 60, 68, 56, '🍴', 'chop', 92, 40, 28],
+    'chinh-ta-nhanh-tay': ['#fff0b8', '📖', '', 56, 76, 54, '✏️', 'chop', 84, 42, 36],
+    'cho-que': ['#ffdca8', '🧺', '', 56, 72, 54, '🪙', 'fall', 60, 38, 28],
+    'co-may-bi-an': ['#d5d9f2', '⚙️', 'spin', 50, 70, 52, '❓', 'pulse', 88, 38, 30],
+    'dao-vang-2': ['#ffe08a', '💎', 'pulse', 46, 80, 38, '⛏️', 'chop', 74, 48, 48],
+    'den-long-guong': ['#ffc9a8', '🏮', 'swing', 54, 64, 58, '✨', 'blink', 92, 40, 28],
+    'dong-ho-ga': ['#cfe4f5', '🚂', 'drive', 60, 84, 42, '⏰', 'shake', 60, 42, 40],
+    'dong-nuoc-gieng-lang': ['#b8e6f2', '🪣', '', 60, 80, 48, '💧', 'fall', 60, 42, 28],
+    'dua-xe': ['#d9dde6', '🏎️', 'drive', 60, 72, 50, '🏁', 'tilt', 88, 36, 28],
+    'gian-hang-may-rui': ['#ffcbe6', '🎡', 'spin', 54, 66, 56, '🎲', 'hop', 92, 88, 26],
+    'hoa-si-bong': ['#e3d2f5', '🖼️', '', 54, 68, 54, '🖌️', 'chop', 86, 44, 34],
+    'hung-trung': ['#ffe9a8', '🧺', '', 60, 84, 48, '🥚', 'fall', 60, 44, 28],
+    'kien-truc-su': ['#ffdcae', '🏠', '', 52, 78, 46, '🏗️', 'swing', 76, 46, 44],
+    'mach-nuoc': ['#b5e3d2', '🌱', 'tilt', 60, 84, 44, '💧', 'fall', 60, 44, 28],
+    'mam-ngu-qua': ['#ffe0a6', '🍊', 'hop', 42, 76, 38, '🍌', 'tilt', 78, 64, 44],
+    'mat-thu-tham-hiem': ['#f2dcae', '🔐', 'shake', 54, 72, 52, '🔍', 'drive', 72, 40, 32],
+    'may-tinh-cua-be': ['#c4dcff', '💻', '', 54, 68, 58, '🔧', 'chop', 90, 44, 32],
+    'ngay-dem-bon-mua': ['#c3d6ff', '🌍', 'spin', 54, 70, 52, '🌞', 'pulse', 92, 36, 30],
+    'ngo-ket-xe': ['#ffcfc4', '🚒', 'drive', 60, 80, 48, '🚦', 'blink', 60, 38, 32],
+    'nha-cua-tu': ['#d9f0c0', '🏡', '', 60, 76, 52, '💬', 'hop', 88, 38, 32],
+    'nha-kho': ['#e6d3b3', '🏭', '', 48, 70, 50, '📦', 'hop', 88, 80, 34],
+    'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
+    'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
+    'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
+    'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
+    'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
+    'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
+    'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
+    'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
+    'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
+    'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
+    'xay-cau': ['#bfe0f5', '🌉', '', 60, 76, 56, '🚚', 'drive', 60, 40, 30],
+    'xep-hang-len-tau': ['#b9def2', '🚢', 'tilt', 60, 80, 52, '📦', 'fall', 60, 40, 28],
+    'xuong-lap-rap': ['#d8dfe6', '⚙️', 'spin', 48, 72, 46, '🔧', 'chop', 82, 48, 40]
+  };
+  /* tên hàm giữ như cũ để các game khỏi phải sửa; Rubik tự thay bằng khối Rubik có mặt cười */
+  const BONG = () => { const k = ICON[SLUG] || ICON.home, e = (h, m, x, y, z) => `<g class="${m}"><text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${h}</text></g>`;
+    return `<svg class="apfI" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="overflow:visible"><circle cx="60" cy="62" r="54" fill="${k[0]}" stroke="#26213a" stroke-width="4"/><ellipse cx="44" cy="30" rx="20" ry="8" fill="#fff" opacity=".45" transform="rotate(-24 44 30)"/>${e(...k.slice(1, 6))}${e(...k.slice(6, 11))}</svg>`; };
   window.apfBong = BONG;
 
   /* ---- Màn khởi động ---- */
   let next = null; try { next = JSON.parse(sessionStorage.getItem('apfNext') || 'null'); sessionStorage.removeItem('apfNext'); } catch (e) { }
   const firstHome = isHome && !sessionStorage.getItem('apfSeen');
   if (!reduce && (firstHome || !isHome)) {
-    const title = (next && next.t) || (isHome ? 'Góc Game Cử Chỉ' : document.title.split(/\s[–-]\s/)[0]);
+    const title = (next && next.t) || (isHome ? 'Góc Game' : document.title.split(/\s[–-]\s/)[0]);
     const sp = document.createElement('div'); sp.id = 'apfSplash';
-    sp.innerHTML = `<div class="m">${BONG()}</div>${next && next.e ? `<div class="e">${next.e}</div>` : ''}<div class="t">${title.replace(/</g, '&lt;')}</div><div class="bar"><i></i></div>`;
+    sp.innerHTML = `<div class="m">${BONG()}</div><div class="t">${title.replace(/</g, '&lt;')}</div><div class="bar"><i></i></div>`;
     const put = () => document.body ? document.body.appendChild(sp) : document.documentElement.appendChild(sp); put();
     const t0 = performance.now(); let gone = false;
     const hide = () => { if (gone) return; gone = true; const wait = Math.max(0, (firstHome ? 900 : 450) - (performance.now() - t0)); setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, wait); };
@@ -195,12 +292,27 @@
   /* ---- Rung nhẹ (điện thoại Android) ---- */
   window.apfVibe = p => { try { if (localStorage.getItem('apf_vibe') !== '0' && navigator.vibrate) navigator.vibrate(p); } catch (e) { } };
 
-  /* ---- Linh vật ăn mừng ---- */
+  /* ---- Icon của game nhảy ra ăn mừng ---- */
   let mT = null;
   window.apfCheer = (say) => { if (reduce) return; let m = document.getElementById('apfMascot');
     if (!m) { m = document.createElement('div'); m.id = 'apfMascot'; document.body.appendChild(m); }
-    m.innerHTML = BONG('happy') + `<span class="say">${say || 'Giỏi quá!'}</span>`; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
+    m.innerHTML = BONG('happy') + `<span class="say">${say || 'Chính xác!'}</span>`; m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     clearTimeout(mT); mT = setTimeout(() => m.classList.remove('show'), 3200); };
+
+  /* ---- Thiết lập dùng chung ---- */
+  window.apfHintOn = () => { try { return localStorage.getItem('apf_hint') !== '0'; } catch (e) { return true; } };
+  window.apfSetHint = v => { try { localStorage.setItem('apf_hint', v ? '1' : '0'); } catch (e) { } document.documentElement.classList.toggle('nohint', !v); };
+  document.documentElement.classList.toggle('nohint', !apfHintOn());
+  /* rows: [icon, tên, đang bật?, đổi(v), ghi chú] ; hint: game có gợi ý thì thêm công tắc Gợi ý */
+  window.apfSettings = (rows, hint) => { const o = document.getElementById('apfSet'); if (o) o.remove(); rows = rows.slice();
+    if (hint) rows.push(['💡', 'Gợi ý', apfHintOn(), v => { apfSetHint(v); if (typeof hint === 'function') hint(v); }, 'Tắt: ẩn nút gợi ý, game không tự nhắc. Áp dụng cho mọi game.']);
+    const d = document.createElement('div'); d.id = 'apfSet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Thiết lập');
+    d.innerHTML = `<div class="bx"><h3>⚙️ Thiết lập</h3>${rows.map((r, i) => `<label><i>${r[0]}</i><span>${r[1]}${r[4] ? `<small>${r[4]}</small>` : ''}</span><input type="checkbox" role="switch" data-i="${i}" ${r[2] ? 'checked' : ''}></label>`).join('')}<button>Xong</button></div>`;
+    d.querySelectorAll('input').forEach(c => c.onchange = () => rows[+c.dataset.i][3](c.checked)); const close = () => { d.remove(); removeEventListener('keydown', esc, true); }, esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    d.querySelector('button').onclick = close; d.onclick = e => { if (e.target === d) close(); }; addEventListener('keydown', esc, true); document.body.appendChild(d); d.querySelector('button').focus({ preventScroll: true }); };
+  /* hàng nút cuối menu: 3 hoặc 4 ô đều nhau */
+  window.apfRow = (home, cls) => { const b = (a, i, t) => `<button class="btn ghost ${cls || ''}" data-act="${a}"><i>${i}</i>${t}</button>`; return `<div class="mrow ${home ? 'm4' : 'm3'}">${home ? `<a class="btn ghost ${cls || ''}" href="${home}"><i>🏠</i>Trang chủ</a>` : ''}${b('board', '🏆', 'Xếp hạng')}${b('set', '⚙️', 'Thiết lập')}${b('how', '❓', 'Cách chơi')}</div>`; };
+  window.apfHow = card => { const d = card.querySelector('details') || card.querySelector('ul.how'); if (!d) return; if (d.tagName === 'UL') d.open = d.classList.contains('open'); d.open = !d.open; if (d.tagName === 'UL') d.classList.toggle('open', d.open); if (d.open) d.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); };
 })();
 </script>
 <canvas id="game"></canvas>
@@ -273,7 +385,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const rint = (a, b) => Math.floor(rand(a, b + 1));
 const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function roundRect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function roundRect(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function escH(s) { return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function shadeHex(h, k) { const n = parseInt(h.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return `rgb(${r | 0},${g | 0},${b | 0})`; }
 function mkCanvas(w, h) { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; }
@@ -393,11 +505,15 @@ async function initCamera() {
   const vision = await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const o = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: GAME.hands || 1 });
   try { landmarker = await mod.HandLandmarker.createFromOptions(vision, o('GPU')); } catch (e) { landmarker = await mod.HandLandmarker.createFromOptions(vision, o('CPU')); }
-  camReady = true; $('cam').classList.remove('hidden'); requestAnimationFrame(camLoop);
+  camReady = true; $('cam').classList.remove('hidden'); if (!camRun) { camRun = true; requestAnimationFrame(camLoop); }
 }
+let camRun = false, camIdle = 0;
+/* đổi sang chuột / chạm: tắt hẳn camera và bộ nhận diện tay để trả lại bộ nhớ, pin */
+function stopCamera() { if (!camReady) return; camReady = false; hand.seen = false; hand.hands = []; try { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; } catch (e) { } try { landmarker.close(); } catch (e) { } landmarker = null; }
 const mapX = x => clamp((1 - x - 0.12) / 0.76, 0, 1) * W, mapY = y => clamp((y - 0.1) / 0.72, 0, 1) * H;
 function camLoop() {
-  requestAnimationFrame(camLoop);
+  if (!camReady) { camRun = false; return; } requestAnimationFrame(camLoop);
+  if (app !== 'play') { const n = performance.now(); if (n - camIdle < 500) return; camIdle = n; } // đang mở bảng: chỉ nhận diện 2 lần/giây
   if (window.__camSkip && __camSkip()) return;
   if (!camReady || video.readyState < 2 || video.currentTime === lastVT) return; lastVT = video.currentTime;
   let res; try { res = landmarker.detectForVideo(video, performance.now()); } catch (e) { return; }
@@ -439,7 +555,7 @@ function armAuto() { const nx = card.querySelector('[data-act=next]'); if (!nx |
   const tick = () => { sp.textContent = `(tự qua sau ${n}s)`; if (n-- <= 0) { stopAuto(); if (!screenEl.classList.contains('hidden') && card.contains(nx)) nx.click(); } }; tick(); autoT = setInterval(tick, 1000);
   const cancel = e => { if (nx.contains(e.target)) return; stopAuto(); }; card.addEventListener('pointerdown', cancel, { once: true }); card.addEventListener('input', cancel, { once: true }); card.addEventListener('keydown', cancel, { once: true }); }
 function tidyCard() {
-  card.querySelectorAll('ul.how').forEach(u => { if (u.closest('details')) return; const d = document.createElement('details'); d.className = 'howd'; d.open = innerWidth >= 720 && innerHeight >= 820; d.innerHTML = '<summary>❓ Cách chơi</summary>'; u.replaceWith(d); d.appendChild(u); });
+  card.querySelectorAll('ul.how').forEach(u => { if (u.closest('details')) return; const d = document.createElement('details'); const hb = card.querySelector('[data-act=how]'); d.className = 'howd' + (hb ? ' hid' : ''); d.open = !hb && innerWidth >= 720 && innerHeight >= 820; d.innerHTML = '<summary>❓ Cách chơi</summary>'; u.replaceWith(d); d.appendChild(u); });
   const lv = card.querySelector('.lv'), cur = lv && lv.querySelector('.cur'); if (cur) requestAnimationFrame(() => { lv.style.scrollBehavior = 'auto'; lv.scrollTop = Math.max(0, cur.offsetTop - lv.offsetTop - lv.clientHeight / 2 + cur.offsetHeight / 2); lv.style.scrollBehavior = ''; });
 }
 function showCard(html) { stopAuto(); if (window.FX) FX.handStop(); card.innerHTML = html; screenEl.classList.remove('hidden'); card.scrollTop = 0; card.querySelectorAll('[data-act]').forEach(el => el.onclick = () => doAction(el.dataset.act, el)); const cb = $('optMusic'); if (cb) cb.onchange = () => setMusic(cb.checked); tidyCard(); if (GAME.chOf) setTimeout(kitLastCh, 0); setTimeout(armAuto, 0); }
@@ -460,18 +576,18 @@ function kitStarsSync() { try { if (!KPROG) return; const p = JSON.parse(localSt
   const slug = location.pathname.split('/').filter(Boolean)[0] || 'game', old = JSON.parse(localStorage.getItem('kstars_' + slug) || '{}');
   let nx = 0; while (st[nx] > 0) nx++; localStorage.setItem('kstars_' + slug, JSON.stringify({ got, max: KLV || old.max || 0, nx })); } catch (e) { } }
 let missN = 0, idleT = 0;
-function kitMiss() { if (window.apfVibe) apfVibe([35, 45, 35]); missN++; idleT = Math.max(idleT, 20); $('btnHint').classList.add('pulse'); if (missN >= 2) { missN = 0; setTimeout(kitNudge, 700); } }
+function kitMiss() { if (window.apfVibe) apfVibe([35, 45, 35]); missN++; idleT = Math.max(idleT, 20); if (!apfHintOn()) return; $('btnHint').classList.add('pulse'); if (missN >= 2) { missN = 0; setTimeout(kitNudge, 700); } }
 // gợi ý tự bật chỉ chỉ hướng, không làm hộ; bấm 💡 mới hiện cách làm (và màn đó tối đa 2 sao)
 let kitHinted = false, nudgeAt = 0;
-function kitNudge() { if (app !== 'play' || performance.now() - nudgeAt < 6000) return; nudgeAt = performance.now(); let n = null; try { n = GAME.nudge ? GAME.nudge() : null; } catch (e) { }
+function kitNudge() { if (!apfHintOn() || app !== 'play' || performance.now() - nudgeAt < 6000) return; nudgeAt = performance.now(); let n = null; try { n = GAME.nudge ? GAME.nudge() : null; } catch (e) { }
   toast('🤔 ' + (typeof n === 'string' && n ? n : 'Dừng lại một chút, quan sát thật kỹ rồi thử lại nhé!') + ' <small style="opacity:.75">(Cần thì bấm 💡)</small>', 5000); }
-function kitCap(s) { const r = kitHinted ? Math.min(s, 2) : s; if (window.apfCheer) setTimeout(() => { apfVibe([20, 40, 20, 40, 70]); apfCheer(r >= 3 ? 'Tuyệt vời! ⭐⭐⭐' : r === 2 ? 'Giỏi quá! ⭐⭐' : 'Cố lên nhé! ⭐'); }, 350); if (kitHinted && s > 2) setTimeout(() => toast('💡 Màn này đã dùng gợi ý nên được tối đa 2 sao. Chơi lại tự làm để lấy 3 sao nhé!', 4500), 900); kitHinted = false; return r; }
+function kitCap(s) { const r = kitHinted ? Math.min(s, 2) : s; if (window.apfCheer) setTimeout(() => { apfVibe([20, 40, 20, 40, 70]); apfCheer(r >= 3 ? 'Tuyệt vời! ⭐⭐⭐' : r === 2 ? 'Rất tốt! ⭐⭐' : 'Cố lên nhé! ⭐'); }, 350); if (kitHinted && s > 2) setTimeout(() => toast('💡 Màn này đã dùng gợi ý nên được tối đa 2 sao. Chơi lại tự làm để lấy 3 sao nhé!', 4500), 900); kitHinted = false; return r; }
 /* GAME.chOf(i) = chủ đề của màn i. Màn đầu của mỗi chủ đề luôn mở; trong một chủ đề thì mở dần. */
 function kitUnlocked(st, i) { if (i === 0 || st[i - 1] > 0 || st[i] > 0 || (i <= 4 && st[0] >= 3)) return true; if (!GAME.chOf) return false; const c = GAME.chOf(i); let j = i - 1; while (j >= 0 && GAME.chOf(j) !== c) j--; return j < 0 || st[j] > 0; }
 function kitPickCh() { const L = [...card.querySelectorAll('.lv [data-act=lv]:not(.hide):not(.lock)')], d = L.find(e => !(prog.stars[+e.dataset.i] > 0)) || L[0]; if (d && GAME.action) GAME.action('lv', d); }
 function kitLastCh() { if (!GAME.chOf || app === 'play' || screenEl.classList.contains('hidden') || !card.querySelector('.lv [data-act=lv]')) return; const k = loadLS(GAME.id + '_ch', { i: -1 }).i, b = card.querySelector(`.chs [data-act=chap][data-i="${k}"]`); if (!b) return; if (!b.classList.contains('on') || +GAME.chOf(GAME.sel || 0) !== k) GAME.action('chap', b); kitPickCh(); }
 function kitGood() { if (window.apfVibe) apfVibe(14); missN = 0; idleT = 0; $('btnHint').classList.remove('pulse'); }
-function showHint(auto) { if (app !== 'play') return; if (!auto) kitHinted = true; kitSfx.click(); $('btnHint').classList.remove('pulse'); idleT = 0;
+function showHint(auto) { if (app !== 'play' || !apfHintOn()) return; if (!auto) kitHinted = true; kitSfx.click(); $('btnHint').classList.remove('pulse'); idleT = 0;
   let h = GAME.hint ? GAME.hint() : GAME.tutorial ? GAME.tutorial() : null; if (h === false) return; if (typeof h === 'string') return toast('💡 ' + h, 5000);
   if (h && h.length && window.FX) { FX.hand(h, { loops: 2, icon: ctlMode === 'camera' ? '☝️' : '👆' }); if (auto) toast('💡 Gợi ý nhỏ đây!', 2200); }
   else toast('💡 Thử quan sát kỹ lại từng chi tiết nhé!', 3000); }
@@ -486,17 +602,21 @@ function submitScore(s, extra) {
   setTimeout(() => { const pn = $('pname'); if (pn) pn.oninput = () => { const v = pn.value.trim().slice(0, 16); entry.n = v || GAME.player || 'Người chơi'; prof.name = v; saveLS(GAME.id + '_board', board); saveLS(GAME.id + '_prof', prof); const td = card.querySelector('tr.me td:nth-child(2)'); if (td) td.textContent = entry.n; }; }, 0);
   return { html: `<p class="rank">🏆 Bạn đứng <b>hạng ${rank + 1}</b>! Tên: <input id="pname" maxlength="16" value="${escH(entry.n)}"></p>${boardTable(board.list.slice(0, 5), entry)}`, rank };
 }
-function menuButtons() { return `<div class="row play"><button class="btn" data-act="cam">📷 Bằng bàn tay</button><button class="btn alt" data-act="mouse">🖱 Chuột / chạm</button></div>
-  <div class="row sec"><button class="btn ghost" data-act="board">🏆 Xếp hạng</button>${HOME ? `<a class="btn ghost" href="${HOME}">🏠 Trang chủ</a>` : ''}<label class="opt"><input type="checkbox" id="optMusic" ${opts.music ? 'checked' : ''}> 🎵 Nhạc</label></div>`; }
+function menuButtons(extra) { return `<div class="row play"><button class="btn" data-act="cam">📷 Bằng bàn tay</button><button class="btn alt" data-act="mouse">🖱 Chuột / chạm</button></div>
+  ${extra ? `<div class="mrow m${(extra.match(/<button/g) || []).length}">${extra}</div>` : ''}${apfRow(HOME)}`; }
+function setMute(v) { if (muted !== v) $('btnMute').click(); }
+function showSettings() { apfSettings([['🎵', 'Nhạc nền', opts.music, v => { audio(); setMusic(v); }], ['🔊', 'Âm thanh', !muted, v => setMute(!v)]], v => { if (!v) { $('btnHint').classList.remove('pulse'); if (window.FX) FX.handStop(); } }); }
 function showMenu() { if (window.FX) { FX.ambStop(); FX.handStop(); } app = 'menu'; $('hud').classList.add('hidden'); GAME.menu ? GAME.menu() : showCard(`<h1>${GAME.title}</h1>${menuButtons()}`); kitStarsSync(); }
 function showBoard() { showCard(`<h2>🏆 Bảng xếp hạng</h2><p class="sub">${GAME.boardTitle || ''}</p>${boardTable(board.list.slice(0, 10))}<button class="btn" data-act="menu">‹ Quay lại</button>`); }
 let pendingStart = null;
 function doAction(act, el) {
-  audio(); kitSfx.click(); if (act !== 'resume' && act !== 'board') kitHinted = false;
+  audio(); kitSfx.click(); if (act !== 'resume' && act !== 'board' && act !== 'set' && act !== 'how') kitHinted = false;
   if (act === 'board') return showBoard();
   if (act === 'menu') return showMenu();
+  if (act === 'set') return showSettings();
+  if (act === 'how' && card.querySelector('details.howd')) return apfHow(card);
   if (act === 'resume') { app = 'play'; hideCard(); return; }
-  if (act === 'mouse') { ctlMode = 'mouse'; $('cam').classList.add('hidden'); return beginPlay(); }
+  if (act === 'mouse') { ctlMode = 'mouse'; stopCamera(); $('cam').classList.add('hidden'); return beginPlay(); }
   if (act === 'cam') {
     ctlMode = 'camera'; if (camReady) { $('cam').classList.remove('hidden'); return beginPlay(); }
     initCamera().then(() => { beginPlay(); toast(GAME.camHint || '☝️ Ngón trỏ di con trỏ · 🤏 chụm ngón cái và ngón trỏ (hoặc nắm tay) để bấm/cầm', 5000); }).catch(err => {
@@ -509,11 +629,10 @@ function doAction(act, el) {
   if (act === 'chap' && GAME.chOf && card.querySelector('.lv [data-act=lv]')) { saveLS(GAME.id + '_ch', { i: +el.dataset.i }); kitPickCh(); }
 }
 function beginPlay() { hideCard(); audio(); startMusic(); $('hud').classList.remove('hidden'); app = 'play'; GAME.start(); if (window.FX && GAME.amb) FX.amb(GAME.amb); if (window.FX && GAME.tutorial) FX.handOnce(GAME.id, GAME.tutorial, { icon: ctlMode === 'camera' ? '☝️' : '👆' }); }
-function pauseMenu() { if (app !== 'play') return; app = 'pause'; showCard(`<h2>⏸ Tạm dừng</h2><div class="row"><button class="btn" data-act="resume">▶ Tiếp tục</button>${GAME.pauseExtra ? GAME.pauseExtra() : ''}<button class="btn ghost" data-act="menu">☰ Menu</button></div><div class="pz"><button class="btn ghost" id="pzMusic">${opts.music ? '🎵 Nhạc: bật' : '🎵 Nhạc: tắt'}</button><button class="btn ghost" id="pzMute">${muted ? '🔇 Âm thanh: tắt' : '🔊 Âm thanh: bật'}</button></div>`);
-  const pm = $('pzMusic'), pu = $('pzMute'); if (pm) pm.onclick = () => { audio(); setMusic(!opts.music); pm.textContent = opts.music ? '🎵 Nhạc: bật' : '🎵 Nhạc: tắt'; }; if (pu) pu.onclick = () => { $('btnMute').click(); pu.textContent = muted ? '🔇 Âm thanh: tắt' : '🔊 Âm thanh: bật'; }; }
+function pauseMenu() { if (app !== 'play') return; app = 'pause'; showCard(`<h2>⏸ Tạm dừng</h2><div class="row"><button class="btn" data-act="resume">▶ Tiếp tục</button>${GAME.pauseExtra ? GAME.pauseExtra() : ''}<button class="btn ghost" data-act="menu">☰ Menu</button></div><div class="pz"><button class="btn ghost" data-act="set">⚙️ Thiết lập</button></div>`); }
 function setMusic(on, init) { opts.music = on; saveLS(GAME.id + '_opts', opts); const b = $('btnMusic'); b.style.opacity = on ? 1 : 0.45; const cb = $('optMusic'); if (cb) cb.checked = on; if (init) return; if (on) startMusic(); else stopMusic(); }
 $('btnMenu').onclick = pauseMenu; $('btnMusic').onclick = () => { audio(); setMusic(!opts.music); };
-$('btnMute').onclick = () => { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05); $('btnMute').textContent = muted ? '🔇' : '🔊'; if (!muted) startMusic(); };
+$('btnMute').onclick = () => { muted = !muted; opts.mute = muted; saveLS(GAME.id + '_opts', opts); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05); $('btnMute').textContent = muted ? '🔇' : '🔊'; if (!muted) startMusic(); };
 $('btnFull').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); };
 function resize() { DPR = Math.min(window.devicePixelRatio || 1, 3); W = window.innerWidth; H = window.innerHeight; canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; U = clamp(Math.min(W / 1000, H / 700), 0.45, 1.6); GAME.resize && GAME.resize(); }
 let lastT = performance.now();
@@ -524,14 +643,16 @@ function frame(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); GAME.draw(ctx, now / 1000); drawHandCursor(ctx);
 }
 $('btnHint').onclick = () => showHint(false);
-setInterval(() => { if (app === 'play') { idleT++; if (idleT === 45) $('btnHint').classList.add('pulse'); } }, 1000);
+setInterval(() => { if (app === 'play') { idleT++; if (idleT === 45 && apfHintOn()) $('btnHint').classList.add('pulse'); } }, 1000);
 document.addEventListener('pointerdown', () => { if (idleT < 45) idleT = Math.min(idleT, 20); }, true);
 function kitWrap() { try { const w = (o, k, f) => { const g = o[k]; if (typeof g === 'function' && !g._kw) { o[k] = function () { f(); return g.apply(this, arguments); }; o[k]._kw = 1; } };
   w(kitSfx, 'fail', kitMiss); if (typeof sfx !== 'undefined' && sfx) for (const k of Object.keys(sfx)) if (/^(bad|wrong|wrongNote|fail|err|buzz|miss|oops)$/i.test(k)) w(sfx, k, kitMiss);
   if (window.FX) w(FX, 'progress', kitGood);
   const st0 = GAME.start; GAME.start = function () { kitGood(); kitHinted = false; return st0.apply(this, arguments); };
   if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { }); } catch (e) { } }
-function boot() { if (!document.fullscreenEnabled) document.body.classList.add('nofs'); kitWrap(); opts = loadLS(GAME.id + '_opts', { music: true }); prof = loadLS(GAME.id + '_prof', { name: '' }); board = loadLS(GAME.id + '_board', { list: [] }); setMusic(opts.music, true); window.addEventListener('resize', resize); resize(); showMenu(); requestAnimationFrame(frame); document.addEventListener('pointerdown', () => { if (audio()) startMusic(); }, { once: true }); }
+/* trang vừa bị trình duyệt đóng đột ngột: chọn sẵn đúng màn đang chơi */
+function kitBack() { const b = window.apfBack; if (!b) return; const e = b.lv != null && card.querySelector(`.lv [data-act=lv][data-i="${+b.lv}"]:not(.lock)`); if (e && GAME.action) GAME.action('lv', e); toast(`Trình duyệt vừa tải lại trang. ${e ? `Đã chọn sẵn màn ${+b.lv + 1}, bấm chơi để tiếp tục.` : 'Bấm chơi để tiếp tục.'}`, 4500); }
+function boot() { if (!document.fullscreenEnabled) document.body.classList.add('nofs'); kitWrap(); opts = loadLS(GAME.id + '_opts', { music: true }); prof = loadLS(GAME.id + '_prof', { name: '' }); board = loadLS(GAME.id + '_board', { list: [] }); if (opts.mute) { muted = true; $('btnMute').textContent = '🔇'; } setMusic(opts.music, true); window.addEventListener('resize', resize); resize(); showMenu(); kitBack(); requestAnimationFrame(frame); document.addEventListener('pointerdown', () => { if (audio()) startMusic(); }, { once: true }); }
 </script>
 <script>
 /* ===== FX: tay ảo hướng dẫn, ăn mừng khi thắng, giai điệu tiến bộ, âm thanh nền (dùng chung) ===== */
@@ -586,11 +707,11 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
       if (p.y > H + 60 || p.y < -80) p.dead = true;
     }
     parts = parts.filter(p => !p.dead);
-    if (parts.length || performance.now() < endT) raf = requestAnimationFrame(frame); else { raf = 0; cx.clearRect(0, 0, W, H); }
+    if (parts.length || performance.now() < endT) raf = requestAnimationFrame(frame); else { raf = 0; cv.width = cv.height = 1; /* trả lại bộ nhớ */ }
   }
   // kind: fireworks | confetti | lanterns | bubbles | petals | leaves | coins | stars
   FX.celebrate = function (kind, secs) { ensure(); fit(); kindNow = kind || 'confetti'; endT = performance.now() + (secs || 3.5) * 1000; if (kind === 'fireworks') for (let i = 0; i < 3; i++) setTimeout(() => spawn('fireworks'), i * 220); if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
-  window.addEventListener('resize', () => { if (cv) fit(); });
+  window.addEventListener('resize', () => { if (cv && raf) fit(); });
 
   /* ---------- tay ảo hướng dẫn (chỉ hiện lần đầu) ---------- */
   // steps: [{ from:[x,y] | ()=>[x,y], to?:[x,y] | fn, text, kind:'tap'|'drag'|'pinch' }]
@@ -675,16 +796,16 @@ const DD = { // từ chỉ đặc điểm; hình đổi từ xám / méo sang đ
 };
 /* câu theo mục đích nói */
 const CAU = {
-  ke: 'Em là học sinh lớp ba|hocsinh.vay truong;Mẹ em là cô giáo|cogiao.giang;Sáng nay trời mưa to|may:mua hsnu.o;Nhà em có một con mèo|nha meo;Bố đưa em đi học|bo.di hsnu.di;Cây bàng trước sân trường rất to|caybang truong;Hôm qua em được điểm mười|hocsinh.nhay:sao;Bà đang tưới rau ngoài vườn|bangoai.tuoi rau;Đàn vịt bơi trên ao|ao vit vit;Chú Hùng đang sửa xe đạp|thoxay.sua xedap;Cánh đồng lúa đã chín vàng|dong nongdan;Lớp em trồng một vườn hoa|hsnu.trongcay hoa hoa:#f2a51a;Tối qua cả nhà ngồi ngắm trăng|trang bo me hocsinh;Con trâu đang gặm cỏ trên đê|trau.an tre',
+  ke: 'Nam là học sinh lớp ba|hocsinh.vay truong;Mẹ là cô giáo|cogiao.giang;Sáng nay trời mưa to|may:mua hsnu.o;Nhà Nam có một con mèo|nha meo;Bố đưa Mai đi học|bo.di hsnu.di;Cây bàng trước sân trường rất to|caybang truong;Hôm qua Nam được điểm mười|hocsinh.nhay:sao;Bà đang tưới rau ngoài vườn|bangoai.tuoi rau;Đàn vịt bơi trên ao|ao vit vit;Chú Hùng đang sửa xe đạp|thoxay.sua xedap;Cánh đồng lúa đã chín vàng|dong nongdan;Lớp 3A trồng một vườn hoa|hsnu.trongcay hoa hoa:#f2a51a;Tối qua cả nhà ngồi ngắm trăng|trang bo me hocsinh;Con trâu đang gặm cỏ trên đê|trau.an tre',
   hoi: 'Bạn tên là gì|hocsinh.vay hsnu;Hôm nay là thứ mấy|hsnu.nghi;Bạn có thích đọc truyện không|hocsinh hsnu.doc;Vì sao lá cây có màu xanh|hocsinh.nghi caybang;Nhà bạn ở đâu|nha hsnu.nghi;Ai vẽ bức tranh này|hsnu.ve hocsinh;Khi nào chúng mình đi cắm trại|hocsinh.nghi hsnu nui;Con gì kêu meo meo|meo hocsinh.nghi;Cái trống trường để ở đâu|trong truong;Mấy giờ lớp mình tan học|dongho hocsinh.nghi;Bạn đi học bằng gì|xedap hsnu;Quả dưa hấu này nặng mấy ki-lô-gam|duahau hocsinh.nghi;Cậu đã làm bài tập chưa|hocsinh.viet hsnu;Con cá này ăn gì|ao ca hsnu.nghi',
   cam: 'Ôi, bông hoa đẹp quá|hoa hsnu.votay;Chà, quả dưa hấu ngọt thật|duahau:ngot hocsinh;Ồ, bạn giỏi quá|hocsinh.votay hsnu.viet;Trời ơi, nắng quá|mattroi nongdan;Ôi, con mèo dễ thương quá|meo:tim hsnu;A, mẹ về rồi|me.di hocsinh.nhay;Bầu trời hôm nay đẹp quá|cauvong may hsnu.votay;Chao ôi, dòng sông rộng quá|song thuyen hocsinh;Cánh diều bay cao quá|hocsinh.thadieu;Ôi, cầu vồng rực rỡ quá|cauvong hocsinh.vay;Chà, con voi to thật|voi hocsinh.votay;Ngôi sao kia sáng quá|sao hsnu.vay;Chà, bạn hát hay thật|hsnu.hat hocsinh.votay;Ôi, tớ vui quá|hsnu.nhay:tim',
-  khien: 'Em hãy rửa tay trước khi ăn|hocsinh.ruatay;Đừng hái hoa trong công viên|hoa hoa:#f2a51a hocsinh;Các bạn hãy xếp hàng ngay ngắn|hocsinh hsnu hocsinh;Đừng chạy ra đường|bo.vay hocsinh;Hãy tắt đèn khi ra khỏi lớp|den hsnu.di;Đừng vứt rác xuống sông|song hsnu.vay;Bạn hãy tưới cây giúp tớ|hocsinh.tuoi hsnu;Hãy giữ trật tự trong thư viện|hsnu.doc hocsinh.doc;Đừng trêu chó lạ|cho hocsinh;Em hãy đội mũ khi ra nắng|mattroi hsnu;Các em hãy mở sách ra|cogiao.giang hocsinh.doc;Đừng leo lên lan can|bo.vay hocsinh;Con hãy đánh răng trước khi đi ngủ|hocsinh.danhrang;Các bạn hãy quét lớp thật sạch|hsnu.quet hocsinh.quet'
+  khien: 'Nam hãy rửa tay trước khi ăn|hocsinh.ruatay;Đừng hái hoa trong công viên|hoa hoa:#f2a51a hocsinh;Các bạn hãy xếp hàng ngay ngắn|hocsinh hsnu hocsinh;Đừng chạy ra đường|bo.vay hocsinh;Hãy tắt đèn khi ra khỏi lớp|den hsnu.di;Đừng vứt rác xuống sông|song hsnu.vay;Bạn hãy tưới cây giúp tớ|hocsinh.tuoi hsnu;Hãy giữ trật tự trong thư viện|hsnu.doc hocsinh.doc;Đừng trêu chó lạ|cho hocsinh;Mai hãy đội mũ khi ra nắng|mattroi hsnu;Các bạn hãy mở sách ra|cogiao.giang hocsinh.doc;Đừng leo lên lan can|bo.vay hocsinh;Con hãy đánh răng trước khi đi ngủ|hocsinh.danhrang;Các bạn hãy quét lớp thật sạch|hsnu.quet hocsinh.quet'
 };
 /* chọn dấu cuối câu */
 const DAU = {
-  ke: 'Trời đã tạnh mưa|cauvong hsnu;Em giúp mẹ quét nhà|hsnu.quet me;Gà trống gáy từ sáng sớm|gatrong.gay;Bạn Nam đá bóng ở sân trường|hocsinh.dabong truong;Con thuyền trôi trên sông|song thuyen;Ông em trồng một cây cam|ongnoi caycam;Hoa sen nở vào mùa hè|ao hoasen hoasen;Chú thỏ trắng ăn cà rốt|tho.an',
+  ke: 'Trời đã tạnh mưa|cauvong hsnu;Mai giúp mẹ quét nhà|hsnu.quet me;Gà trống gáy từ sáng sớm|gatrong.gay;Bạn Nam đá bóng ở sân trường|hocsinh.dabong truong;Con thuyền trôi trên sông|song thuyen;Ông trồng một cây cam|ongnoi caycam;Hoa sen nở vào mùa hè|ao hoasen hoasen;Chú thỏ trắng ăn cà rốt|tho.an',
   hoi: 'Bạn đang đọc sách gì|hocsinh.doc hsnu;Ai đang đánh trống thế|hocsinh.danhtrong;Con trâu đang ở đâu|trau tre;Khi nào hoa sen nở|hoasen hocsinh.nghi;Vì sao bạn đến muộn|dongho hocsinh.chay;Chiếc cặp này của ai|cap hsnu.nghi;Hôm nay ai trực nhật|hocsinh.quet hsnu;Bạn có biết bơi không|ao hocsinh.boi',
-  cam: 'Ôi, trăng đêm nay sáng quá|trang hsnu.votay;Chà, em múa đẹp thật|hsnu.mua me.votay;Ồ, con rùa này bò chậm quá|rua.di hocsinh;A, cầu vồng kìa|cauvong hocsinh.nhay;Ôi, hoa sen thơm quá|hoasen:thom hsnu;Ôi chao, cây dừa cao quá|caydua hocsinh.vay;Chà, bức tranh đẹp tuyệt|hsnu.ve bo.votay;Ôi, chú ngựa phi nhanh quá|ngua.chay'
+  cam: 'Ôi, trăng đêm nay sáng quá|trang hsnu.votay;Chà, Mai múa đẹp thật|hsnu.mua me.votay;Ồ, con rùa này bò chậm quá|rua.di hocsinh;A, cầu vồng kìa|cauvong hocsinh.nhay;Ôi, hoa sen thơm quá|hoasen:thom hsnu;Ôi chao, cây dừa cao quá|caydua hocsinh.vay;Chà, bức tranh đẹp tuyệt|hsnu.ve bo.votay;Ôi, chú ngựa phi nhanh quá|ngua.chay'
 };
 /* tìm từ ngay trong câu: #s sự vật  #h hoạt động  #d đặc điểm; sau dấu > là những loại được hỏi */
 const TIM = `Bạn Lan#s/đang/tưới#h/cây#s>hs|hsnu.tuoi
@@ -692,9 +813,9 @@ Quả cam#s/này/rất/ngọt#d>d|cam:ngot hsnu
 Chú chó#s/chạy#h/quanh/sân#s>hs|cho.chay nha
 Cô giáo#s/giảng#h/bài#s/rất/hay#d>hd|cogiao.giang
 Bầu trời#s/hôm nay/rất/trong xanh#d>d|may mattroi chim.bay
-Ông em#s/rất/hiền lành#d>d|ongnoi.vay:tim
+Ông#s/rất/hiền lành#d>d|ongnoi.vay:tim
 Đàn chim#s/bay#h/trên/cánh đồng#s>hs|dong chim.bay chim.bay
-Em/viết#h/bài/bằng/bút chì>h|hocsinh.viet
+Nam/viết#h/bài/bằng/bút chì>h|hocsinh.viet
 Hoa sen#s/trong/hồ#s/thơm ngát#d>ds|ao hoasen:thom
 Con voi#s/có/cái vòi#s/dài#d>ds|voi
 Mẹ#s/nấu#h/cơm#s/trong/bếp#s>hs|me.nau
@@ -721,25 +842,25 @@ Con thuyền#s/nhỏ#d/trôi#h/trên/sông#s>hds|song thuyen
 Chú ong#s/hút#h/mật#s/trong/vườn hoa#s>hs|ong.bay hoa hoa:#f2a51a`.split('\n');
 /* ghép Ai (cái gì, con gì) với làm gì / thế nào / là gì. Mỗi lượt lấy 1 người + 1 con vật + 1 đồ vật (cây cối, cảnh vật) */
 const GHEP = {
-  lamgi: { n: 'Bác nông dân|gặt lúa trên đồng|nongdan|nongdan.gat;Cô giáo|viết chữ lên bảng|cogiao|cogiao.giang;Bạn Mai|nhảy dây ngoài sân|hsnu|hsnu.nhayday;Ông nội|ngồi đọc báo|ongnoi|ongnoi.doc;Bác sĩ|khám bệnh cho em|bacsi|bacsi.kham;Bạn Nam|đạp xe đến trường|hocsinh|hocsinh.dapxe;Bà ngoại|quét sân|bangoai|bangoai.quet',
+  lamgi: { n: 'Bác nông dân|gặt lúa trên đồng|nongdan|nongdan.gat;Cô giáo|viết chữ lên bảng|cogiao|cogiao.giang;Bạn Mai|nhảy dây ngoài sân|hsnu|hsnu.nhayday;Ông nội|ngồi đọc báo|ongnoi|ongnoi.doc;Bác sĩ|khám bệnh cho Nam|bacsi|bacsi.kham;Bạn Nam|đạp xe đến trường|hocsinh|hocsinh.dapxe;Bà ngoại|quét sân|bangoai|bangoai.quet',
     v: 'Gà trống|gáy ò ó o|gatrong|gatrong.gay;Con chó|sủa gâu gâu|cho|cho.sua;Con cá|bơi bằng vây|ca|ca;Con ong|hút mật hoa|ong|ong.bay hoa;Con mèo|kêu meo meo|meo|meo.keu;Con trâu|gặm cỏ trên đê|trau|trau.an;Con ếch|kêu ộp ộp|ech|ech.nhay',
     d: 'Mặt trời|toả nắng xuống làng|mattroi|mattroi:sang;Đám mây|trút mưa xuống làng|may|may:mua;Cây bàng|toả bóng mát|caybang|caybang;Đồng hồ|chạy tích tắc|dongho|dongho;Cánh diều|no gió trên bầu trời|dieu|dieu;Cái trống|vang lên tùng tùng|trong|trong.keu;Chiếc đèn|toả sáng trên bàn|den|den:sang' },
   thenao: { n: 'Bạn Nam|luôn đi học đúng giờ|hocsinh|hocsinh.di truong;Cô giáo|giảng bài dễ hiểu|cogiao|cogiao.giang;Bạn Mai|viết chữ rất đẹp|hsnu|hsnu.viet:sao;Bà ngoại|kể chuyện rất hay|bangoai|bangoai.doc:tim;Đầu bếp|nấu ăn rất khéo|daubep|daubep.nau',
     v: 'Con voi|có cái vòi rất dài|voi|voi:to;Con rùa|có chiếc mai cứng|rua|rua.di;Con thỏ|có đôi tai dài|tho|tho;Con ong|có đôi cánh mỏng|ong|ong.bay;Con mèo|có bộ ria dài|meo|meo:tim',
     d: 'Quả ớt|cay xè|ot|ot:cay;Quả dưa hấu|ngọt và mọng nước|duahau|duahau:ngot;Bông hoa|đỏ thắm và thơm ngát|hoa|hoa:thom,#d4122b;Ngọn núi|cao tận mây xanh|nui|nui;Dòng sông|uốn khúc quanh làng|song|song' },
-  lagi: { n: 'Mẹ em|là giáo viên|cogiao|cogiao.giang;Bố em|là thợ xây|thoxay|thoxay.xay;Chú Hùng|là bộ đội|bodoi|bodoi.vay;Bác Tư|là nông dân|nongdan|nongdan.cuoc;Cô Lan|là bác sĩ|bacsi|bacsi.kham',
+  lagi: { n: 'Mẹ|là giáo viên|cogiao|cogiao.giang;Bố|là thợ xây|thoxay|thoxay.xay;Chú Hùng|là bộ đội|bodoi|bodoi.vay;Bác Tư|là nông dân|nongdan|nongdan.cuoc;Cô Lan|là bác sĩ|bacsi|bacsi.kham',
     v: 'Con trâu|là con vật biết kéo cày|trau|trau.di;Con voi|là con vật có vòi|voi|voi:to;Con ong|là con vật làm ra mật|ong|ong.bay hoa;Con cá|là con vật sống dưới nước|ca|ca;Gà trống|là con vật biết gáy|gatrong|gatrong.gay',
     d: 'Cây bàng|là cây cho bóng mát|caybang|caybang;Cái trống|là nhạc cụ để gõ|trong|trong.keu;Quyển vở|là đồ dùng để viết bài|vo|vo:sao;Hoa sen|là loài hoa mọc ở hồ|hoasen|ao hoasen;Xe đạp|là xe có hai bánh|xedap|xedap:moi' }
 };
 /* xếp từ thành câu: từ đầu viết hoa, từ cuối có dấu chấm nên mỗi câu chỉ có một cách xếp */
-const XEP = `Mẹ em/đang/nấu/cơm.|me.nau
+const XEP = `Mẹ/đang/nấu/cơm.|me.nau
 Đàn cá/bơi/dưới/ao.|ao ca ca
 Bạn Lan/tưới/hoa/trong/vườn.|hsnu.tuoi hoa
 Chú mèo/trèo/lên/cây bàng.|meo.chay caybang
-Bố/đưa/em/đến/trường.|bo.di hsnu.di truong
+Bố/đưa/Mai/đến/trường.|bo.di hsnu.di truong
 Cô giáo/kể/chuyện/rất/hay.|cogiao.doc hocsinh.votay
 Con trâu/gặm/cỏ/trên/đê.|trau.an tre
-Ông em/trồng/cây cam/sau/nhà.|ongnoi.tuoi caycam nha
+Ông/trồng/cây cam/sau/nhà.|ongnoi.tuoi caycam nha
 Các bạn/nhảy/dây/ngoài/sân.|hsnu.nhayday hocsinh.votay
 Bầu trời/mùa thu/rất/trong xanh.|may chim.bay hsnu.vay
 Chú chó/vẫy/đuôi/mừng/chủ.|cho.sua hocsinh.vay
@@ -747,14 +868,14 @@ Mặt trời/mọc/sau/dãy núi.|nui mattroi gatrong.gay
 Bác nông dân/gặt/lúa/trên/cánh đồng.|dong nongdan.gat
 Hoa sen/toả/hương/khắp/hồ.|ao hoasen:thom hoasen
 Gà trống/gáy/gọi/cả làng/dậy.|mattroi gatrong.gay nha
-Em/viết/bài/bằng/bút chì.|hocsinh.viet
-Bà/kể/cho em/nghe/chuyện cổ tích.|bangoai.doc hsnu
+Nam/viết/bài/bằng/bút chì.|hocsinh.viet
+Bà/kể/cho Mai/nghe/chuyện cổ tích.|bangoai.doc hsnu
 Con thuyền/trôi/trên/dòng/sông.|song thuyen
 Đàn ong/bay/đi/tìm/mật.|ong.bay ong.bay hoa
 Chiếc lá/vàng/rơi/xuống/mặt ao.|ao la:#e8b21e
 Đêm rằm,/trăng/tròn/và/sáng.|trang hsnu.votay nha
-Buổi sáng,/em/tập/thể dục.|mattroi hsnu.theduc
-Vì trời mưa,/em/phải/mặc/áo mưa.|may:mua hocsinh.o
+Buổi sáng,/Mai/tập/thể dục.|mattroi hsnu.theduc
+Vì trời mưa,/Nam/phải/mặc/áo mưa.|may:mua hocsinh.o
 Tiếng trống/báo/giờ/ra/chơi.|hocsinh.danhtrong truong
 Đàn vịt/lội/xuống/ao.|ao vit vit gacon
 Chú bộ đội/canh gác/nơi/biên giới.|bodoi nui
@@ -762,12 +883,12 @@ Cả lớp/cùng/hát/một/bài ca.|hsnu.hat hocsinh.hat hsnu.votay`.split('\n'
 /* từ trái nghĩa | cảnh trái | cảnh phải | nhóm (không để hai cặp cùng nhóm trong một lượt) */
 const TRAI = 'cao|thấp|caydua|hoa|dai;to|nhỏ|voi|gacon|co;nhanh|chậm|ngua.chay|rua.di|toc;nóng|lạnh|noi:nong|bang:lanh|nhiet;ngày|đêm|mattroi nha|trang nha|sang;đầy|vơi|coc:day|coc:voi|day;dài|ngắn|ran:dai|ran:ngan|dai;sáng|tối|den:sang|den:tat|sang;vui|buồn|hsnu.nhay:nhac|hsnu.khoc|vui;cứng|mềm|da|bonggon|cung;nặng|nhẹ|da:to|bonggon:nhe|cung;khô|ướt|hocsinh|hocsinh:uot|uot;mới|cũ|xedap:moi|xedap:cu|moi;sạch|bẩn|cap:sach|cap:ban|moi;mở|đóng|nha.mo|nha|mo;khóc|cười|hocsinh.khoc|hsnu.vay:tim|vui;trẻ|già|hocsinh|ongnoi|tuoi;cong|thẳng|cauvong|thang|dai;ngọt|cay|duahau:ngot|ot:cay|vi;chìm|nổi|ao da:chim|ao vit|noi'.split(';').filter(s => !s.startsWith('ngọt'));
 /* từ cùng nghĩa hoặc gần nghĩa */
-const CUNG = 'chăm chỉ|siêng năng|hocsinh.viet:sao|hsnu.quet|a;to|lớn|voi|caybang|b;xinh|đẹp|hoa|buom|c;học trò|học sinh|hocsinh.vay|hsnu.doc|d;dũng cảm|gan dạ|bodoi.vay:sao|bodoi|e;nhanh|mau|ngua.chay|hocsinh.chay|f;tổ quốc|đất nước|nui dong|song thuyen|g;trẻ em|thiếu nhi|hsnu.nhay|hocsinh.nhay|d;xe lửa|tàu hoả|tau|tau|h;máy bay|phi cơ|maybay|maybay|i;tí hon|nhỏ xíu|gacon|ong.bay|k;gọn gàng|ngăn nắp|ban sach|cap:sach|l;thông minh|sáng dạ|hocsinh.nghi:bong|hsnu.nghi:bong|m;bao la|mênh mông|dong|song|b;giúp đỡ|hỗ trợ|bacsi.kham|hsnu.quet|n;vui mừng|phấn khởi|hsnu.nhay:tim|hocsinh.nhay:nhac|o;yên lặng|im ắng|trang nha|sao nha|p;vắt vẻo|chót vót|a|a|z'.split(';').filter(s => !s.endsWith('|z'));
+const CUNG = 'chăm chỉ|siêng năng|hocsinh.viet:sao|hsnu.quet|a;to|lớn|voi|caybang|b;xinh|đẹp|hoa|buom|c;học trò|học sinh|hocsinh.vay|hsnu.doc|d;dũng cảm|gan dạ|bodoi.vay:sao|bodoi|e;nhanh|mau|ngua.chay|hocsinh.chay|f;tổ quốc|đất nước|nui dong|song thuyen|g;trẻ nhỏ|thiếu nhi|hsnu.nhay|hocsinh.nhay|d;xe lửa|tàu hoả|tau|tau|h;máy bay|phi cơ|maybay|maybay|i;tí hon|nhỏ xíu|gacon|ong.bay|k;gọn gàng|ngăn nắp|ban sach|cap:sach|l;thông minh|sáng dạ|hocsinh.nghi:bong|hsnu.nghi:bong|m;bao la|mênh mông|dong|song|b;giúp đỡ|hỗ trợ|bacsi.kham|hsnu.quet|n;vui mừng|phấn khởi|hsnu.nhay:tim|hocsinh.nhay:nhac|o;yên lặng|im ắng|trang nha|sao nha|p;vắt vẻo|chót vót|a|a|z'.split(';').filter(s => !s.endsWith('|z'));
 /* so sánh: câu có chỗ trống | đúng | sai | sai | cảnh | vì */
 const NHU = `Trăng rằm tròn như ___.|cái đĩa|chiếc đũa|cái thang|trang dia|Trăng rằm và cái đĩa đều tròn.
 Bạn Nam chạy nhanh như ___.|gió|rùa|ốc sên|hocsinh.chay:gio|Gió thổi rất nhanh; rùa và ốc sên bò chậm.
-Em ăn cơm chậm như ___.|rùa|ngựa phi|gió|rua.di hocsinh.ancom|Rùa đi rất chậm nên dùng để tả sự chậm.
-Bố em khoẻ như ___.|voi|kiến|chiếc lá|voi bo.vay|Voi to lớn, sức rất khoẻ.
+Nam ăn cơm chậm như ___.|rùa|ngựa phi|gió|rua.di hocsinh.ancom|Rùa đi rất chậm nên dùng để tả sự chậm.
+Bố khoẻ như ___.|voi|kiến|chiếc lá|voi bo.vay|Voi to lớn, sức rất khoẻ.
 Chú thỏ trắng như ___.|bông|than|quả ớt|tho bonggon|Bông có màu trắng, giống lông chú thỏ.
 Mái tóc của Mai đen như ___.|than|bông|sữa|hsnu than|Than có màu đen; bông và sữa màu trắng.
 Hoa phượng nở đỏ như ___.|lửa|lá tre|mây trắng|lua hsnu.votay|Lửa có màu đỏ rực như hoa phượng.
@@ -786,19 +907,19 @@ Giọt sương long lanh như ___.|hạt ngọc|hòn than|cục đất|la:uot|H�
 const HOI1 = `kn|[Mùa hè], hoa sen nở.|ao hoasen hoasen
 kn|[Buổi sáng], gà trống gáy vang.|mattroi gatrong.gay
 kn|[Đêm rằm], trăng rất tròn.|trang nha
-kn|Em tưới cây [vào buổi chiều].|hocsinh.tuoi
-kn|[Khi trời mưa], em mặc áo mưa.|may:mua hocsinh.o
-kn|[Chủ nhật], em về thăm bà.|hsnu.di bangoai.vay nha
+kn|Nam tưới cây [vào buổi chiều].|hocsinh.tuoi
+kn|[Khi trời mưa], Nam mặc áo mưa.|may:mua hocsinh.o
+kn|[Chủ nhật], Mai về thăm bà.|hsnu.di bangoai.vay nha
 od|Đàn cá bơi [dưới ao].|ao ca ca
 od|Bác nông dân gặt lúa [trên cánh đồng].|dong nongdan.gat
 od|[Trên mái nhà], chú mèo nằm sưởi nắng.|nha meo mattroi
 od|Các bạn đá bóng [ở sân trường].|truong hocsinh.dabong
 od|Con thuyền trôi [trên sông].|song thuyen
 od|Chim làm tổ [trên cây bàng].|caybang chim.bay
-vs|[Vì trời mưa to], em không đi đá bóng.|may:mua hocsinh.o
+vs|[Vì trời mưa to], Nam không đi đá bóng.|may:mua hocsinh.o
 vs|Bạn Nam được khen [vì chăm học].|hocsinh.viet:sao cogiao.votay
 vs|Cây bị héo [vì thiếu nước].|hoa:heo mattroi
-vs|Em đến lớp muộn [vì xe đạp hỏng].|xedap:cu hocsinh.nghi
+vs|Nam đến lớp muộn [vì xe đạp hỏng].|xedap:cu hocsinh.nghi
 vs|[Vì bị ốm], Lan phải nghỉ học.|bacsi.kham
 vs|Đường làng trơn [vì trời mưa].|may:mua nha`.split('\n');
 /* mỗi việc có 3 câu trả lời: khi nào | ở đâu | vì sao */
@@ -811,7 +932,7 @@ bác nông dân nghỉ tay|Lúc giữa trưa.|Dưới gốc tre.|Vì làm việc
 const HN = { kn: 'Khi nào?', od: 'Ở đâu?', vs: 'Vì sao?' };
 /* dấu phẩy ngăn cách các từ liệt kê */
 const PHAY = `Vườn nhà bà có/cam,/bưởi/và/ổi.|bangoai caycam buoi
-Em mua/bút,/vở/và/thước kẻ.|hocsinh but vo
+Nam mua/bút,/vở/và/thước kẻ.|hocsinh but vo
 Lan,/Mai/và/Hùng/cùng đi học.|hsnu.di hsnu.di hocsinh.di
 Con mèo,/con chó/và/con gà/chơi ngoài sân.|meo cho gatrong
 Mẹ/quét nhà,/nấu cơm/và/giặt quần áo.|me.quet noi:nong
@@ -821,7 +942,7 @@ Bạn Nam/chạy,/nhảy/và/bơi/rất giỏi.|hocsinh.chay hocsinh.nhay
 Chú bộ đội/dũng cảm,/khoẻ mạnh/và/vui tính.|bodoi.vay:sao
 Ông nuôi/trâu,/chó,/gà/và/vịt.|ongnoi trau cho gatrong vit
 Các bạn/hát,/múa,/đọc thơ/và/kể chuyện.|hsnu.hat hsnu.mua hocsinh.doc
-Cặp em có/sách,/vở,/bút/và/kéo.|cap sach vo but keo
+Cặp Nam có/sách,/vở,/bút/và/kéo.|cap sach vo but keo
 Dưới ao có/cá,/tôm,/cua/và/ốc.|ao ca ca hoasen
 Cầu vồng có màu/đỏ,/cam,/vàng,/lục,/lam,/chàm/và/tím.|cauvong hocsinh.vay hsnu.votay`.split('\n');
 
@@ -837,21 +958,21 @@ Cầu vồng có màu/đỏ,/cam,/vàng,/lục,/lam,/chàm/và/tím.|cauvong hoc
     'trạng thái': 'cũ kĩ|xedap:cu;tối om|den:tat;ướt sũng|hocsinh:uot;khoẻ mạnh|hsnu.theduc:sao;yên tĩnh|trang'
   });
   them(CAU, {
-    ke: 'Đàn chim bay về phương nam|chim.bay chim.bay may;Nhà bạn Lan ở cạnh trường học|nha truong;Chiều nay, bố em câu cá ở ao làng|ao bo.cauca;Mẹ em nấu canh chua rất khéo|me.nau;Con thuyền nan chở khách qua sông|song thuyen;Em thường đọc sách trước khi đi ngủ|hsnu.doc trang',
+    ke: 'Đàn chim bay về phương nam|chim.bay chim.bay may;Nhà bạn Lan ở cạnh trường học|nha truong;Chiều nay, bố câu cá ở ao làng|ao bo.cauca;Mẹ nấu canh chua rất khéo|me.nau;Con thuyền nan chở khách qua sông|song thuyen;Mai thường đọc sách trước khi đi ngủ|hsnu.doc trang',
     hoi: 'Ai dạy bạn thổi sáo|hocsinh.thoisao hsnu.nghi;Vì sao gà trống gáy vào buổi sáng|gatrong.gay hocsinh.nghi;Bạn có mấy quyển vở|vo vo hsnu.nghi;Con rùa sống được bao nhiêu năm|rua hocsinh.nghi;Mẹ mua cho con cái gì thế|me hocsinh.nghi;Bạn thích màu đỏ hay màu xanh|hoa:#d4122b la:#3f9a2a hsnu.nghi',
-    cam: 'Ôi, con đường làng đẹp quá|nha tre hsnu.votay;Chà, bố câu được con cá to quá|bo.cauca ca;Ôi, nước suối mát thật|song hsnu.votay;A, trăng lên rồi|trang hocsinh.nhay;Ồ, em bé ngoan quá|hsnu.khoanh me.votay;Chao ôi, biển lúa vàng đẹp quá|dong nongdan.vay',
-    khien: 'Bạn hãy đi bộ trên vỉa hè|hocsinh.di;Em hãy xin lỗi bạn đi|hsnu.khoanh hocsinh;Đừng nói chuyện trong giờ học|cogiao.giang hsnu;Các con hãy ăn hết cơm nhé|me hocsinh.ancom;Con hãy mặc áo ấm vào|me hsnu:lanh;Đừng sờ vào nồi canh nóng|noi:nong hocsinh'
+    cam: 'Ôi, con đường làng đẹp quá|nha tre hsnu.votay;Chà, bố câu được con cá to quá|bo.cauca ca;Ôi, nước suối mát thật|song hsnu.votay;A, trăng lên rồi|trang hocsinh.nhay;Ồ, Mai ngoan quá|hsnu.khoanh me.votay;Chao ôi, biển lúa vàng đẹp quá|dong nongdan.vay',
+    khien: 'Bạn hãy đi bộ trên vỉa hè|hocsinh.di;Nam hãy xin lỗi bạn đi|hsnu.khoanh hocsinh;Đừng nói chuyện trong giờ học|cogiao.giang hsnu;Các con hãy ăn hết cơm nhé|me hocsinh.ancom;Con hãy mặc áo ấm vào|me hsnu:lanh;Đừng sờ vào nồi canh nóng|noi:nong hocsinh'
   });
   them(DAU, {
-    ke: 'Bác sĩ khám bệnh cho bà em|bacsi.kham;Buổi sáng, em tập thể dục cùng bố|hocsinh.theduc bo.theduc;Đàn ong đang xây tổ trên cây|ong.bay caybang;Chiếc xe đạp này là của anh Nam|xedap hocsinh;Các bác nông dân đang gặt lúa|nongdan.gat',
-    hoi: 'Bao giờ lớp mình đi tham quan|hsnu.nghi truong;Bà ơi, cây này là cây gì|bangoai hocsinh.nghi caybang;Sao trời tối mà em chưa ngủ|trang hsnu;Bạn vẽ con vật nào thế|hsnu.ve hocsinh;Quyển sách kia giá bao nhiêu tiền|sach hocsinh.nghi',
+    ke: 'Bác sĩ khám bệnh cho bà|bacsi.kham;Buổi sáng, Nam tập thể dục cùng bố|hocsinh.theduc bo.theduc;Đàn ong đang xây tổ trên cây|ong.bay caybang;Chiếc xe đạp này là của anh Nam|xedap hocsinh;Các bác nông dân đang gặt lúa|nongdan.gat',
+    hoi: 'Bao giờ lớp mình đi tham quan|hsnu.nghi truong;Bà ơi, cây này là cây gì|bangoai hocsinh.nghi caybang;Sao trời tối mà Mai chưa ngủ|trang hsnu;Bạn vẽ con vật nào thế|hsnu.ve hocsinh;Quyển sách kia giá bao nhiêu tiền|sach hocsinh.nghi',
     cam: 'Ôi, chiếc xe đạp mới đẹp quá|xedap:moi hocsinh.nhay;Chà, bà nấu ăn ngon thật|bangoai.nau;Ồ, chú voi to quá|voi hsnu.votay;Ôi, trời lạnh quá|hocsinh:lanh;A, ông bà đến chơi rồi|ongnoi.vay bangoai.vay'
   });
   TIM.push(...`Đầu bếp#s/nấu#h/món canh#s/rất/ngon#d>hd|daubep.nau
 Chú ếch#s/xanh#d/nhảy#h/xuống/ao#s>hds|ao ech.nhay
 Bạn Nam#s/đá#h/bóng#s/trên/sân cỏ#s>hs|hocsinh.dabong
 Mặt trời#s/đỏ rực#d/sau/dãy núi#s>ds|nui mattroi:#ff4a1c
-Cô bé#s/đeo#h/chiếc cặp#s/mới#d>hds|hsnu.di cap:moi
+Bạn nhỏ#s/đeo#h/chiếc cặp#s/mới#d>hds|hsnu.di cap:moi
 Con đường#s/nhỏ#d/dẫn/đến/trường#s>d|hsnu.di truong
 Ông nội#s/đọc#h/báo#s/dưới/gốc cây#s>hs|ongnoi.doc caybang
 Chú thợ xây#s/xây#h/ngôi nhà#s/cao#d>hds|thoxay.xay nha
@@ -863,24 +984,24 @@ Dòng sông#s/rộng#d/và/hiền hoà#d>d|song thuyen`.split('\n'));
   XEP.push(...`Chú thỏ/đang/gặm/cà rốt.|tho.an
 Đàn chim/bay/về/tổ.|chim.bay chim.bay caybang
 Chú ếch/ngồi/trên/lá sen.|ao ech hoasen
-Bác sĩ/khám/bệnh/cho em.|bacsi.kham
-Em/rửa/tay/trước khi/ăn cơm.|hsnu.ruatay
+Bác sĩ/khám/bệnh/cho Nam.|bacsi.kham
+Mai/rửa/tay/trước khi/ăn cơm.|hsnu.ruatay
 Con ong/đang/hút/mật/hoa.|ong.bay hoa
-Ông/dạy/em/cách/câu cá.|ongnoi.cauca hocsinh
+Ông/dạy/Nam/cách/câu cá.|ongnoi.cauca hocsinh
 Cây bàng/che/mát/cả/sân trường.|caybang truong
-Cô bé/nhảy/dây/rất/giỏi.|hsnu.nhayday
+Bạn nhỏ/nhảy/dây/rất/giỏi.|hsnu.nhayday
 Đêm khuya,/cả nhà/đã/ngủ/say.|trang nha`.split('\n'));
   TRAI.push('dũng cảm|nhút nhát|bodoi.vay:sao|tho.run:mohoi|gan', 'ồn ào|yên tĩnh|hocsinh.danhtrong|trang nha|on', 'sớm|muộn|mattroi gatrong.gay|trang dongho|sang');
   CUNG.push('bố|ba|bo|bo.vay|q', 'mẹ|má|me|me.vay|q', 'quả|trái|cam|buoi|r', 'cái ô|cái dù|hsnu.o|hocsinh.o|s', 'tặng|biếu|hsnu.khoanh|bangoai.vay:tim|n');
   NHU.push(...`Nước biển xanh như ___.|ngọc bích|than|sữa|song:#1b8fd6 thuyen|Ngọc bích có màu xanh trong.
-Má em bé hồng như ___.|quả đào|hòn than|lá chuối|hsnu:tim|Quả đào chín có màu hồng.
+Má Mai hồng như ___.|quả đào|hòn than|lá chuối|hsnu:tim|Quả đào chín có màu hồng.
 Chú voi to như ___.|ngôi nhà|hạt gạo|con kiến|voi:to nha|Voi rất to nên ví với ngôi nhà; hạt gạo và con kiến thì nhỏ.
 Tiếng chim hót hay như ___.|tiếng sáo|tiếng gõ nồi|tiếng sấm|chim hocsinh.thoisao|Tiếng sáo trong trẻo, êm tai giống tiếng chim.
-Ông em hiền như ___.|ông Bụt|con hổ dữ|cơn bão|ongnoi.vay:tim|Ông Bụt trong truyện cổ tích rất hiền từ.
+Ông nội hiền như ___.|ông Bụt|con hổ dữ|cơn bão|ongnoi.vay:tim|Ông Bụt trong truyện cổ tích rất hiền từ.
 Mặt hồ phẳng lặng như ___.|tấm gương|ngọn núi|cầu thang|ao hoasen|Tấm gương phẳng và sáng như mặt hồ lặng gió.`.split('\n'));
-  HOI1.push(...`kn|[Tối qua], cả nhà em ngắm trăng.|trang bo me
+  HOI1.push(...`kn|[Tối qua], cả nhà ngắm trăng.|trang bo me
 kn|Ông tập thể dục [lúc sáng sớm].|mattroi ongnoi.theduc
-kn|[Cuối tuần], bố dạy em đạp xe.|hocsinh.dapxe bo.votay
+kn|[Cuối tuần], bố dạy Nam đạp xe.|hocsinh.dapxe bo.votay
 od|[Ngoài sân], bà cho gà ăn.|bangoai.choga
 od|Các bạn trồng cây [sau vườn trường].|hsnu.trongcay truong
 od|[Trên bầu trời], cánh diều bay lượn.|hocsinh.thadieu
@@ -891,7 +1012,7 @@ vs|Chú mèo run [vì trời rét].|meo:lanh`.split('\n'));
 bạn Nam tập bơi|Vào mùa hè.|Ở bể bơi.|Vì muốn khoẻ mạnh.|hocsinh.boi
 đàn trâu nằm nghỉ|Vào buổi trưa.|Dưới bóng cây đa.|Vì trời nắng gắt.|trau caybang mattroi`.split('\n'));
   PHAY.push(...`Ngoài đồng có/trâu,/bò/và/ngựa.|dong trau ngua
-Em thích/đá bóng,/đạp xe/và/thả diều.|hocsinh.dabong hocsinh.thadieu
+Nam thích/đá bóng,/đạp xe/và/thả diều.|hocsinh.dabong hocsinh.thadieu
 Quả cam/tròn,/vàng/và/thơm.|cam:thom
 Mai,/Lan,/Nam/và/Hùng/cùng quét lớp.|hsnu.quet hocsinh.quet
 Trong bếp có/nồi,/bát,/đĩa/và/cốc.|noi dia coc
@@ -950,24 +1071,24 @@ Vì thức khuya|nên sáng nay Nam dậy muộn.|nên sáng nay Nam dậy rất
 Vì quên tưới nước|nên chậu hoa bị héo.|nên chậu hoa tươi tốt.|nên chậu hoa chạy đi chơi.|hoa:heo mattroi
 Vì bị đau răng|nên Lan đến gặp bác sĩ.|nên Lan ăn thật nhiều kẹo.|nên Lan cao bằng ngọn núi.|bacsi.kham
 Vì đường trơn|nên bố đi xe rất chậm.|nên bố phóng xe thật nhanh.|nên con đường ngọt hơn.|bo.dapxe may:mua
-Vì trăng đêm nay rất sáng|nên em nhìn rõ con đường.|nên trời tối đen như mực.|nên con đường nằm mơ.|trang hsnu.di
+Vì trăng đêm nay rất sáng|nên Mai nhìn rõ con đường.|nên trời tối đen như mực.|nên con đường nằm mơ.|trang hsnu.di
 Vì Nam hay giúp đỡ mọi người|nên ai cũng yêu mến Nam.|nên ai cũng ghét Nam.|nên ai cũng biến thành cây.|hocsinh.vay:tim hsnu
 Nếu trời nắng đẹp|thì cả lớp đi cắm trại.|thì cả lớp phải mặc áo mưa.|thì cả lớp hoá thành cá.|mattroi hsnu.nhay hocsinh.nhay
-Nếu em chăm tập thể dục|thì cơ thể sẽ khoẻ mạnh.|thì cơ thể sẽ yếu đi.|thì quyển vở sẽ khoẻ mạnh.|hsnu.theduc
-Nếu không đội mũ khi ra nắng|thì em dễ bị ốm.|thì cái mũ sẽ bị ốm.|thì trời sẽ đổ tuyết.|mattroi hsnu
+Nếu Mai chăm tập thể dục|thì cơ thể sẽ khoẻ mạnh.|thì cơ thể sẽ yếu đi.|thì quyển vở sẽ khoẻ mạnh.|hsnu.theduc
+Nếu không đội mũ khi ra nắng|thì Mai dễ bị ốm.|thì cái mũ sẽ bị ốm.|thì trời sẽ đổ tuyết.|mattroi hsnu
 Nếu gặp đèn đỏ|thì các xe phải dừng lại.|thì các xe phóng thật nhanh.|thì cái đèn đi ngủ.|xedap bo.vay
 Nếu chăm tưới nước|thì vườn rau sẽ xanh tốt.|thì vườn rau sẽ khô héo.|thì vườn rau sẽ biết bơi.|bangoai.tuoi rau
 Nếu vứt rác xuống ao|thì nước ao sẽ bị bẩn.|thì nước ao sẽ sạch hơn.|thì cá sẽ lên bờ nhặt rác.|ao ca
 Khi trống vào lớp vang lên,|học sinh đi vào lớp.|học sinh lên giường ngủ.|cái trống chạy ra đồng.|trong.keu hocsinh.di truong
-Khi mùa hè đến,|hoa phượng nở đỏ rực.|làng em có tuyết rơi.|hoa phượng mặc áo len.|hoa:#e2311c mattroi
+Khi mùa hè đến,|hoa phượng nở đỏ rực.|ngoài đồng có tuyết rơi.|hoa phượng mặc áo len.|hoa:#e2311c mattroi
 Khi trời tối,|cả nhà bật đèn lên.|mặt trời mọc lên cao.|cái đèn thổi cơm.|den:sang trang
 Khi thấy bà xách nặng,|Nam chạy lại xách giúp bà.|chiếc túi tự đi về nhà.|Nam nằm ngủ trên đám mây.|bangoai hocsinh.chay
 Khi gà trống gáy sáng,|cả làng thức dậy.|cả làng bắt đầu đi ngủ.|cả làng mọc lông vũ.|gatrong.gay mattroi nha
 Khi nghe kể chuyện cười,|cả lớp cười vang.|cả lớp khóc vì buồn.|cái bảng cười vang.|hsnu.nhay:tim hocsinh.votay
-Tuy trời rất rét|nhưng em vẫn đi học đều.|nhưng trời rất lạnh.|nhưng cái rét đi học đều.|hocsinh.di:lanh truong
-Tuy nhỏ bé|nhưng ong làm ra nhiều mật.|nhưng ong bé tí xíu.|nhưng ong to như con voi.|ong.bay mat hoa
+Tuy trời rất rét|nhưng Nam vẫn đi học đều.|nhưng trời rất lạnh.|nhưng cái rét đi học đều.|hocsinh.di:lanh truong
+Tuy nhỏ xíu|nhưng ong làm ra nhiều mật.|nhưng ong nhỏ tí xíu.|nhưng ong to như con voi.|ong.bay mat hoa
 Tuy nhà ở xa trường|nhưng Nam luôn đến lớp đúng giờ.|nhưng nhà Nam cách trường rất xa.|nhưng ngôi trường đi bộ đến nhà Nam.|hocsinh.dapxe truong
-Tuy tuổi đã cao|nhưng ông vẫn rất khoẻ mạnh.|nhưng ông đã nhiều tuổi.|nhưng ông là một em bé.|ongnoi.theduc`.split('\n');
+Tuy tuổi đã cao|nhưng ông vẫn rất khoẻ mạnh.|nhưng ông đã nhiều tuổi.|nhưng ông là một mầm cây.|ongnoi.theduc`.split('\n');
 const NOIW = { 'Vì': 'Vế đầu nêu nguyên nhân, vế sau nêu kết quả.', 'Nếu': 'Vế đầu nêu điều kiện, vế sau nêu kết quả.', 'Khi': 'Vế đầu nêu thời gian, vế sau nêu việc xảy ra lúc đó.', 'Tuy': '“Tuy … nhưng …” nối hai ý trái ngược nhau.' };
 /* tô màu cho câu: thêm từ chỉ đặc điểm */
 const MO = `Bông hoa ___ nở trong vườn.|đỏ thắm|chăm chỉ|chạy nhảy|hoa:#d4122b
@@ -975,13 +1096,13 @@ Con voi ___ đang tắm dưới sông.|to lớn|mỏng manh|đọc sách|voi:to
 Chú gà con ___ chạy theo mẹ.|nhỏ xíu|cao vút|nấu cơm|gacon:nho
 Dòng sông ___ chảy quanh làng.|xanh biếc|thật thà|quét nhà|song:#1b8fd6
 Cây dừa ___ đứng bên bờ ao.|cao vút|cay xè|ca hát|caydua:cao
-Quả dưa hấu ___ làm em thích mê.|ngọt lịm|dũng cảm|viết bài|duahau:ngot
-Quả ớt ___ làm em chảy nước mắt.|cay xè|ngọt lịm|đá bóng|ot:cay
+Quả dưa hấu ___ làm Nam thích mê.|ngọt lịm|dũng cảm|viết bài|duahau:ngot
+Quả ớt ___ làm Nam chảy nước mắt.|cay xè|ngọt lịm|đá bóng|ot:cay
 Nồi canh ___ bốc khói nghi ngút.|nóng hổi|lạnh buốt|học bài|noi:nong
 Viên nước đá ___ tan dần trong cốc.|lạnh buốt|nóng hổi|tập bơi|bang:lanh
 Cánh đồng lúa ___ trải rộng mênh mông.|vàng óng|tí hon|múa hát|dong:#f2b01e
 Chiếc cặp ___ nằm gọn trên bàn.|sạch sẽ|hiền lành|đi bộ|cap:sach
-Chiếc đèn ___ giúp em đọc sách buổi tối.|sáng trưng|tối om|ăn cơm|den:sang
+Chiếc đèn ___ giúp Nam đọc sách buổi tối.|sáng trưng|tối om|ăn cơm|den:sang
 Bạn Nam ___ được cô giáo khen.|chăm chỉ|lười biếng|cái bàn|hocsinh.viet:sao
 Chú bộ đội ___ canh giữ biên giới.|dũng cảm|nhút nhát|quyển vở|bodoi.vay:sao
 Cầu vồng ___ hiện ra sau cơn mưa.|rực rỡ|mặn chát|leo trèo|cauvong:cao
@@ -1005,17 +1126,17 @@ Con voi [rất to].|Con voi thế nào?|Con voi làm gì?|Con gì rất to?|voi:
 [Cái trống] nằm ở góc sân.|Cái gì nằm ở góc sân?|Cái trống nằm ở đâu?|Cái trống thế nào?|trong truong|cg
 Bác nông dân gặt lúa [trên cánh đồng].|Bác nông dân gặt lúa ở đâu?|Ai gặt lúa trên cánh đồng?|Bác nông dân gặt lúa khi nào?|dong nongdan.gat|od
 Dòng sông [trong xanh].|Dòng sông thế nào?|Dòng sông ở đâu?|Cái gì trong xanh?|song thuyen|tn
-[Bác sĩ] khám bệnh cho em.|Ai khám bệnh cho em?|Bác sĩ làm gì?|Bác sĩ khám bệnh ở đâu?|bacsi.kham|ai
-Lớp em đi tham quan [vào chủ nhật].|Lớp em đi tham quan khi nào?|Ai đi tham quan vào chủ nhật?|Lớp em đi tham quan ở đâu?|hsnu.di hocsinh.di|kn
+[Bác sĩ] khám bệnh cho Nam.|Ai khám bệnh cho Nam?|Bác sĩ làm gì?|Bác sĩ khám bệnh ở đâu?|bacsi.kham|ai
+Lớp 3A đi tham quan [vào chủ nhật].|Lớp 3A đi tham quan khi nào?|Ai đi tham quan vào chủ nhật?|Lớp 3A đi tham quan ở đâu?|hsnu.di hocsinh.di|kn
 [Gà trống] gáy vang.|Con gì gáy vang?|Gà trống làm gì?|Gà trống gáy ở đâu?|gatrong.gay|cong
 Cây dừa [cao vút].|Cây dừa thế nào?|Cây gì cao vút?|Cây dừa ở đâu?|caydua:cao|tn
 Chú bộ đội [canh gác nơi biên giới].|Chú bộ đội làm gì?|Ai canh gác nơi biên giới?|Chú bộ đội canh gác khi nào?|bodoi nui|lg
-Em nghỉ học [vì bị ốm].|Vì sao em nghỉ học?|Em nghỉ học khi nào?|Ai nghỉ học vì bị ốm?|bacsi.kham|vs
+Nam nghỉ học [vì bị ốm].|Vì sao Nam nghỉ học?|Nam nghỉ học khi nào?|Ai nghỉ học vì bị ốm?|bacsi.kham|vs
 [Đồng hồ] chạy tích tắc.|Cái gì chạy tích tắc?|Ai chạy tích tắc?|Đồng hồ ở đâu?|dongho|cg
 [Con trâu] gặm cỏ trên đê.|Con gì gặm cỏ trên đê?|Ai gặm cỏ trên đê?|Con trâu gặm cỏ ở đâu?|trau.an tre|cong
 Các bạn thả diều [vào buổi chiều].|Các bạn thả diều khi nào?|Các bạn thả diều ở đâu?|Các bạn làm gì vào buổi chiều?|hocsinh.thadieu|kn
 Bà ngoại kể chuyện [rất hay].|Bà ngoại kể chuyện thế nào?|Bà ngoại làm gì?|Ai kể chuyện rất hay?|bangoai.doc:tim|tn
-[Mẹ em] là giáo viên.|Ai là giáo viên?|Mẹ em làm nghề gì?|Mẹ em ở đâu?|cogiao.giang|ai
+[Mẹ] là giáo viên.|Ai là giáo viên?|Mẹ làm nghề gì?|Mẹ ở đâu?|cogiao.giang|ai
 Đường làng trơn [vì trời mưa].|Vì sao đường làng trơn?|Đường làng trơn khi nào?|Đường làng thế nào?|may:mua nha|vs
 Con thuyền trôi [trên sông].|Con thuyền trôi ở đâu?|Cái gì trôi trên sông?|Con thuyền thế nào?|song thuyen|od
 Bạn Nam chạy [rất nhanh].|Bạn Nam chạy thế nào?|Bạn Nam làm gì?|Ai chạy rất nhanh?|hocsinh.chay:gio|tn`.split('\n');
@@ -1037,18 +1158,18 @@ Cây dừa cao.|{Ồ,} cây dừa cao {quá} {!}|caydua:cao
 Bạn Nam chạy nhanh.|{Chà,} bạn Nam chạy nhanh {thật} {!}|hocsinh.chay:gio
 Món canh này ngon.|{Ôi,} món canh này ngon {quá} {!}|me.nau`,
   doikhien: `Nam mở sách ra.|Nam {hãy} mở sách ra {!}|cogiao hocsinh.doc
-Em rửa tay trước khi ăn.|Em {hãy} rửa tay trước khi ăn {!}|hocsinh.ruatay
+Nam rửa tay trước khi ăn.|Nam {hãy} rửa tay trước khi ăn {!}|hocsinh.ruatay
 Các bạn xếp hàng ngay ngắn.|Các bạn {hãy} xếp hàng ngay ngắn {!}|hocsinh hsnu hocsinh
 Mai tưới cây.|Mai {hãy} tưới cây {!}|hsnu.tuoi hoa
 Con đánh răng trước khi ngủ.|Con {hãy} đánh răng trước khi ngủ {!}|hocsinh.danhrang
-Em quét nhà giúp mẹ.|Em {hãy} quét nhà giúp mẹ {!}|hsnu.quet me
-Các em đọc bài to và rõ.|Các em {hãy} đọc bài to và rõ {!}|cogiao.giang hocsinh.doc
+Mai quét nhà giúp mẹ.|Mai {hãy} quét nhà giúp mẹ {!}|hsnu.quet me
+Các bạn đọc bài to và rõ.|Các bạn {hãy} đọc bài to và rõ {!}|cogiao.giang hocsinh.doc
 Bạn đội mũ khi ra nắng.|Bạn {hãy} đội mũ khi ra nắng {!}|mattroi hsnu
 Lan tập thể dục mỗi sáng.|Lan {hãy} tập thể dục mỗi sáng {!}|hsnu.theduc mattroi
 Hùng cất xe đạp vào sân.|Hùng {hãy} cất xe đạp vào sân {!}|hocsinh xedap
-Em giữ vở sạch sẽ.|Em {hãy} giữ vở sạch sẽ {!}|hsnu vo:sao
+Mai giữ vở sạch sẽ.|Mai {hãy} giữ vở sạch sẽ {!}|hsnu vo:sao
 Các bạn trồng thêm cây xanh.|Các bạn {hãy} trồng thêm cây xanh {!}|hsnu.trongcay hocsinh.trongcay
-Em ăn nhiều rau.|Em {hãy} ăn nhiều rau {!}|hocsinh.ancom rau
+Nam ăn nhiều rau.|Nam {hãy} ăn nhiều rau {!}|hocsinh.ancom rau
 Cả lớp giữ trật tự.|Cả lớp {hãy} giữ trật tự {!}|cogiao hsnu.doc hocsinh.doc`,
   doihoi: `Nam thích đọc truyện.|Nam {có} thích đọc truyện {không} {?}|hocsinh.doc
 Mẹ nấu cơm.|Mẹ {đã} nấu cơm {chưa} {?}|me.nau
@@ -1070,7 +1191,7 @@ const DC = { when: ['Khi nào?', '#7a4fc0'], who: ['Ai? Con gì?', '#2f7fc4'], h
 const DO = ['when', 'who', 'how', 'does', 'where'];
 const DW = {
   when: { sang: 'sáng nay', chieu: 'chiều nay', cn: 'chủ nhật', toi: 'tối qua' },
-  who: { nam: 'bạn Nam', mai: 'bạn Mai', me: 'mẹ em', bo: 'bố em', ba: 'bà em', ong: 'ông em', co: 'cô giáo', bac: 'bác nông dân', meo: 'chú mèo', cho: 'chú chó', trau: 'con trâu', ngua: 'con ngựa', ga: 'gà trống', vit: 'đàn vịt', ca: 'đàn cá', chim: 'đàn chim', on: 'đàn ong', buom: 'đàn bướm', tho: 'chú thỏ' },
+  who: { nam: 'bạn Nam', mai: 'bạn Mai', me: 'mẹ', bo: 'bố', ba: 'bà', ong: 'ông', co: 'cô giáo', bac: 'bác nông dân', meo: 'chú mèo', cho: 'chú chó', trau: 'con trâu', ngua: 'con ngựa', ga: 'gà trống', vit: 'đàn vịt', ca: 'đàn cá', chim: 'đàn chim', on: 'đàn ong', buom: 'đàn bướm', tho: 'chú thỏ' },
   how: { cham: 'chăm chỉ', vui: 'vui vẻ', kheo: 'khéo léo', nhanh: 'nhanh nhẹn', thong: 'thong thả', lang: 'lặng lẽ' },
   does: { doc: 'đọc sách', ve: 'vẽ tranh', hat: 'hát vang', mua: 'múa', tuoi: 'tưới cây', nau: 'nấu cơm', bong: 'đá bóng', day: 'nhảy dây', dieu: 'thả diều', cau: 'câu cá', gat: 'gặt lúa', trong: 'trồng cây', choga: 'cho gà ăn', xe: 'đạp xe', boi: 'bơi', chay: 'chạy', gay: 'gáy vang', sua: 'sủa gâu gâu', keu: 'kêu meo meo', co: 'gặm cỏ', bay: 'bay lượn', mat: 'hút mật hoa' },
   where: { lop: 'trong lớp học', san: 'ngoài sân', ao: 'dưới ao', bo: 'bên bờ ao', dong: 'trên cánh đồng', vuon: 'trong vườn', bep: 'trong bếp', troi: 'trên bầu trời' }
@@ -1183,7 +1304,7 @@ const WHY = {
   ke: () => 'Câu kể dùng để kể, tả, giới thiệu. Cuối câu có dấu chấm.', hoi: () => 'Câu hỏi dùng để hỏi, có từ như: ai, gì, đâu, mấy, vì sao, không. Cuối câu có dấu chấm hỏi.', cam: () => 'Câu cảm bộc lộ cảm xúc, có từ như: ôi, chà, quá, thật. Cuối câu có dấu chấm than.', khien: () => 'Câu khiến dùng để nhờ, yêu cầu, khuyên bảo, có từ như: hãy, đừng.'
 };
 /* phần thưởng: mỗi màn làng thêm một công trình hoặc cư dân  [cảnh, tên, hàng (0 xa … 2 gần), vị trí ngang] */
-const RW = `caybang|Cây bàng cổ thụ|1|1500;meo|Mèo mướp|2|1390;buom|Bướm Vàng|2|3440;gieng|Giếng làng|1|1290;gatrong|Gà trống Tía|2|1240;nha|Nhà của em|0|2920;h_sv|Kho đồ của từ Sự vật|0|1130;h_hd|Sân chơi của từ Hoạt động|0|1360;caycam|Cây cam của ông|1|640;h_dd|Xưởng màu của từ Đặc điểm|0|1590;gacon|Đàn gà con|2|985;cogiao|Cô giáo Hiền|2|1580
+const RW = `caybang|Cây bàng cổ thụ|1|1500;meo|Mèo mướp|2|1390;buom|Bướm Vàng|2|3440;gieng|Giếng làng|1|1290;gatrong|Gà trống Tía|2|1240;nha|Ngôi nhà nhỏ|0|2920;h_sv|Kho đồ của từ Sự vật|0|1130;h_hd|Sân chơi của từ Hoạt động|0|1360;caycam|Cây cam của ông|1|640;h_dd|Xưởng màu của từ Đặc điểm|0|1590;gacon|Đàn gà con|2|985;cogiao|Cô giáo Hiền|2|1580
 truong|Ngôi trường|0|1880;hocsinh|Bạn Nam|2|1720;me|Mẹ|2|2560;hsnu|Bạn Mai|2|1810;xedap|Xe đạp đi học|1|1990;bo|Bố|2|2660;cho|Chú chó Vện|2|1960;rau|Vườn rau của bà|1|1780;chim|Chim Sẻ|2|745;bangoai|Bà ngoại|1|1700;duahau|Ruộng dưa hấu|1|2820;trong|Trống trường|1|2090
 h_ke|Thư viện|0|900;h_hoi|Trạm hỏi đường|0|690;bacsi|Bác sĩ|2|2765;h_cam|Nhà hát|0|470;h_khien|Trạm loa|0|250;daubep|Đầu bếp|2|2875;dongho|Đồng hồ lớn|1|800;ongnoi|Ông nội|2|860;dieu|Cánh diều|1|2960;bodoi|Chú bộ đội|2|300;tho|Thỏ Trắng|2|3180;tre|Luỹ tre làng|1|90
 caydua|Hàng dừa|1|2290;rua|Rùa Già|2|3085;ao|Ao làng|2|2190;ech|Ếch Xanh|2|3262;hoasen|Đầm sen|2|2262;vit|Đàn vịt|2|2150;ong|Ong Mật|2|3345;trau|Trâu Đen|2|640;dong|Đồng lúa|1|470;nongdan|Bác nông dân|2|480;hoa|Khóm hoa hồng|1|3080;cayhoa|Vườn hoa|1|1050
@@ -1854,7 +1975,7 @@ function datScene(s, play) {
 }
 const datReq = q => ['who', 'does', ...q.req];
 NK.dat = {
-  setup() { T.sel = Q.view ? { ...Q.view } : {}; T.done = !!Q.view; T.title = FREE ? 'Chạm vào từ để đặt câu của em' : 'Đặt câu có: ' + DO.filter(k => datReq(Q).includes(k)).map(k => DC[k][0]).join(' + '); T.el = []; if (T.done) { SC = datScene(T.sel, true); fz = false; } else NK.dat.idle(); },
+  setup() { T.sel = Q.view ? { ...Q.view } : {}; T.done = !!Q.view; T.title = FREE ? 'Chạm vào từ để đặt câu mới' : 'Đặt câu có: ' + DO.filter(k => datReq(Q).includes(k)).map(k => DC[k][0]).join(' + '); T.el = []; if (T.done) { SC = datScene(T.sel, true); fz = false; } else NK.dat.idle(); },
   idle() { SC = T.sel.who || T.sel.where || T.sel.when ? datScene(T.sel, false) : Q.c.who.flatMap(k => parseSc(SPW[k].split(' ')[0])); },
   layout(top) {
     const iw = Math.min(W - 88, 900), x0 = W / 2 - iw / 2, small = H < 600, land = !PORT, g = small ? 6 : 8, tp = clamp(Math.min(W / 24, H / 26), 14, 20); let px = clamp(Math.min(W / 21, H / 24), 15, 24), els, y;
@@ -1887,7 +2008,7 @@ NK.dat = {
     if (e.t === 'w') { if (T.sel[e.k] === e.id) delete T.sel[e.k]; else T.sel[e.k] = e.id; sfx.pop(); NK.dat.idle(); layout(); if (T.sel.who && e.k === 'who' && T.sel.who === e.id) sndA(SC[0]); return; }
     const need = datReq(Q).filter(k => !T.sel[k]); if (need.length) { T.el.forEach(q => { if (q.t === 'seg' && need.includes(q.k)) q.sh = 0.5; }); return toast('✏️ Câu còn thiếu phần trả lời: <b>' + need.map(k => DC[k][0]).join(' ') + '</b>', 3200); }
     const b = datBad(T.sel); if (b) { const [k1, k2] = b, w = k => DW[k][T.sel[k]], why = k1 === 'who' && k2 === 'does' ? `${cap1(w('who'))} không ${w('does')} được đâu.` : k2 === 'how' ? `“${cap1(w('how'))} ${w('does')}” nghe chưa hợp nghĩa.` : `“${cap1(w(k1))} ${w(k2)}” nghe chưa hợp lí.`; T.el.forEach(q => { if (q.t === 'w' && b.includes(q.k) && T.sel[q.k] === q.id) q.sh = 0.6; }); if (FREE) { sfx.wrong(); return toast('🤔 ' + why + ' Đổi một từ khác nhé!', 4000); } return bad(Q.key, why); }
-    hush(); datSave(T.sel); T.done = 1; T.title = FREE ? 'Câu của em · chạm vào cảnh để xem lại' : 'Câu của em'; SC = datScene(T.sel, true); fz = false; scT = 0; layout(); burst(W / 2, ST.gy - 40, 16); if (FREE) { sfx.right(); kitGood(); sndA(SC[0], 1); updHud(); } else { good(Q.key); finish(5.4); }
+    hush(); datSave(T.sel); T.done = 1; T.title = FREE ? 'Câu tự đặt · chạm vào cảnh để xem lại' : 'Câu tự đặt'; SC = datScene(T.sel, true); fz = false; scT = 0; layout(); burst(W / 2, ST.gy - 40, 16); if (FREE) { sfx.right(); kitGood(); sndA(SC[0], 1); updHud(); } else { good(Q.key); finish(5.4); }
   },
   next() {
     if (T.done) return [T.el[0] || { x: W / 2, y: ST.gy - 40 }, 'Đặt câu tiếp nhé']; const R = datReq(Q); let b = null, bs = -1; const o = k => R.includes(k) ? Q.c[k] : ['', ...Q.c[k]];
@@ -1902,7 +2023,7 @@ let FREE = null, RUSH = null, PICK = null;
 function loadFree(view) {
   mode = 'play'; RUSH = null; won = false; hold = 0; parts = []; pops = []; banner = null; drag = sel = null; yard = []; HB = []; qi = 0; prog.fs = prog.fs || 0;
   FREE = { next(step) { prog.fs = (prog.fs || 0) + step; const d = DECK.dat[prog.fs % DECK.dat.length]; items = [Q = { ...d, req: [], view: null }]; FREE.go(); }, go() { Q.bad = {}; Q.miss = 0; scT = 0; hold = 0; fz = true; Rn = mulberry(7); setup(); layout(); updHud(); } };
-  if (view) { items = [Q = { ...DECK.dat[prog.fs % DECK.dat.length], req: [], view }]; FREE.go(); T.title = 'Câu của em · chạm vào cảnh để xem lại'; layout(); sndA(SC[0], 1); } else { FREE.next(1); toast('✍️ Chọn từ cho Ai? và Làm gì?, thêm từ khác cho câu hay hơn!', 4000); }
+  if (view) { items = [Q = { ...DECK.dat[prog.fs % DECK.dat.length], req: [], view }]; FREE.go(); T.title = 'Câu tự đặt · chạm vào cảnh để xem lại'; layout(); sndA(SC[0], 1); } else { FREE.next(1); toast('✍️ Chọn từ cho Ai? và Làm gì?, thêm từ khác cho câu hay hơn!', 4000); }
 }
 /* ----- chế độ Thử thách 60 giây ----- */
 const RUSH_T = 60, rushBest = () => prog.rush || { best: 0, n: 0, plays: 0 };
@@ -1926,7 +2047,7 @@ function drawRush(c) { for (const g of RUSH.gh) { const a = clamp((0.9 - g.t) * 
 /* thẻ giới thiệu hai chế độ, mở từ menu */
 function modeCard(m) {
   PICK = m; if (m === 'rush') { const b = rushBest(); return showCard(`<h2>⏱ Thử thách 60 giây</h2><p class="sub">Từng từ hiện ra, chạm vào ngôi nhà đúng: Sự vật, Hoạt động hay Đặc điểm.</p><p class="sub">Đúng liền nhiều từ được cộng thêm điểm. Nhầm thì mất 3 giây và mất chuỗi.</p><p class="rsR">${b.plays ? `Kỷ lục: ${b.best} điểm · nhiều nhất ${b.n} từ` : 'Chưa có kỷ lục, thử ngay nào!'}</p>${playRow()}`); }
-  const L = (prog.cau || []).map(k => [k, datLoad(k)]).filter(x => x[1]); showCard(`<h2>✍️ Tự đặt câu</h2><p class="sub">Chọn từ cho Ai?, Làm gì?, Thế nào?, Ở đâu?, Khi nào? rồi xem làng diễn lại câu của em.</p>${playRow()}<div class="cau"><p>📖 Sổ câu của em${L.length ? ` (${L.length}) · chạm để xem lại` : ''}</p>${L.length ? L.map(([k, s]) => `<button data-act="xem" data-k="${k}">${datText(s)}</button>`).join('') : '<small>Câu đặt được sẽ cất ở đây.</small>'}</div>`);
+  const L = (prog.cau || []).map(k => [k, datLoad(k)]).filter(x => x[1]); showCard(`<h2>✍️ Tự đặt câu</h2><p class="sub">Chọn từ cho Ai?, Làm gì?, Thế nào?, Ở đâu?, Khi nào? rồi xem làng diễn lại câu đó.</p>${playRow()}<div class="cau"><p>📖 Sổ câu tự đặt${L.length ? ` (${L.length}) · chạm để xem lại` : ''}</p>${L.length ? L.map(([k, s]) => `<button data-act="xem" data-k="${k}">${datText(s)}</button>`).join('') : '<small>Câu đặt được sẽ cất ở đây.</small>'}</div>`);
 }
 const playRow = () => `<div class="row play"><button class="btn" data-act="cam">📷 Bằng bàn tay</button><button class="btn alt" data-act="mouse">🖱 Chuột / chạm</button></div><div class="row"><button class="btn ghost small" data-act="menu">‹ Quay lại</button></div>`;
 const restart = () => RUSH ? loadRush() : FREE ? loadFree() : loadLevel(LV);
@@ -2065,7 +2186,7 @@ function menu() {
     <div class="md2"><button data-act="rush">⏱ 60 giây<small>${rushBest().plays ? 'Kỷ lục ' + rushBest().best : 'Thử thách nhanh'}</small></button><button data-act="dat">✍️ Tự đặt câu<small>${(prog.cau || []).length ? 'Đã có ' + prog.cau.length + ' câu' : 'Làng diễn lại câu'}</small></button></div>
     <div class="chs">${CHAP.map((c, i) => `<button data-act="chap" data-i="${i}" class="${i === chap ? 'on' : ''}">${c[0]}<small>${c[1]}</small></button>`).join('')}</div>
     <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${L.ch === chap ? '' : 'hide'}" data-act="lv" data-i="${i}" title="${CHAP[L.ch][1]}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
-    <ul class="how"><li>🏠 <b>Sự vật</b>: người, con vật, đồ vật, cây cối… <b>Hoạt động</b>: việc người, con vật làm. <b>Đặc điểm</b>: màu sắc, hình dáng, tính nết…</li><li>👆 <b>Chạm vào đáp án là nhận luôn</b>, không cần kéo. Từ hay nhầm sẽ gặp lại ở màn sau.</li><li>⏱ Mỗi việc có đồng hồ: đúng ngay lần đầu được 100 điểm, <b>càng nhanh càng được cộng nhiều</b> (thêm tới 100), đúng liền nhiều việc thì cộng nữa. Hết giờ vẫn làm tiếp được.</li><li>🧩 Nhiều trò: tìm từ lạc nhóm, hái từ theo chủ đề, nối toa tàu, tô màu cho câu, máy đổi câu, đặt câu hỏi, lật thẻ tìm cặp.</li><li>⏱ <b>60 giây</b>: chạm đúng nhà của từng từ, nhầm mất 3 giây. ✍️ <b>Tự đặt câu</b>: chọn từ, làng diễn lại câu của em.</li><li>Nhầm nhiều nhất 1 lần được ⭐⭐⭐. Mỗi màn thắng, làng thêm một cư dân hoặc công trình.</li></ul>`);
+    <ul class="how"><li>🏠 <b>Sự vật</b>: người, con vật, đồ vật, cây cối… <b>Hoạt động</b>: việc người, con vật làm. <b>Đặc điểm</b>: màu sắc, hình dáng, tính nết…</li><li>👆 <b>Chạm vào đáp án là nhận luôn</b>, không cần kéo. Từ hay nhầm sẽ gặp lại ở màn sau.</li><li>⏱ Mỗi việc có đồng hồ: đúng ngay lần đầu được 100 điểm, <b>càng nhanh càng được cộng nhiều</b> (thêm tới 100), đúng liền nhiều việc thì cộng nữa. Hết giờ vẫn làm tiếp được.</li><li>🧩 Nhiều trò: tìm từ lạc nhóm, hái từ theo chủ đề, nối toa tàu, tô màu cho câu, máy đổi câu, đặt câu hỏi, lật thẻ tìm cặp.</li><li>⏱ <b>60 giây</b>: chạm đúng nhà của từng từ, nhầm mất 3 giây. ✍️ <b>Tự đặt câu</b>: chọn từ, làng diễn lại câu đó.</li><li>Nhầm nhiều nhất 1 lần được ⭐⭐⭐. Mỗi màn thắng, làng thêm một cư dân hoặc công trình.</li></ul>`);
   stripT = 0;
 }
 function strip() { const cv = $('vstrip'); if (!cv) return; const k = Math.min(DPR, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w) return; if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); } const g = cv.getContext('2d'), s = vMetric(w, h, 0).s; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = lg(g, 0, 0, 0, h * 0.62, '#7cc4f2', '#eaf7e6'); g.fillRect(0, 0, w, h); g.fillStyle = '#8fb9a4'; g.beginPath(); g.moveTo(0, h * 0.62); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (0.44 + 0.07 * S(x / 40) + 0.04 * S(x / 17))); g.lineTo(w, h * 0.62); g.fill(); g.fillStyle = lg(g, 0, h * 0.58, 0, h, '#9ed35c', '#5f9f38'); g.fillRect(0, h * 0.58, w, h); const L = Math.max(0, V.W * s - w); drawVillage(g, clock, w, h, 0, L * (0.5 - 0.5 * C(clock * 0.12)), true); }
